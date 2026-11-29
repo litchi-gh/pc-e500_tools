@@ -251,8 +251,6 @@ picture:
 110 GPRINT "183C7E7E3C18"
 ```
 
-動く例は [Walker](https://github.com/litchi-gh/pc-e500_games/blob/main/BASIC/Walker/README.md) です。
-
 ## 12.15 実習 5: INCLUDE を使わずに表示する
 
 `.lcd` は表示 RAM の並びなので、そのまま LCD に送れます。テンプレート「画面を使うプログラム」の `show` がその処理です。
