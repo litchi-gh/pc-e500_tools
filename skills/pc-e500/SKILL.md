@@ -113,6 +113,7 @@ e500 run game.asm --seconds 1 --keys SPACE,wait:2,RIGHT --png screens/play.png
 - 残す前に自分で見る。直したら撮り直し、古い画面を残さない。利用者が置いた同じ名前の画像は上書きせず、名前を変える。
 - 最後の報告に、**PNG のパスと何の画面か**、開くコマンドを書く。Windows は `start screens\title.png`（PowerShell は `start screens/title.png`）、macOS は `open screens/title.png`、Linux は `xdg-open screens/title.png`、WSL は `explorer.exe screens`。VS Code ならファイルを選ぶだけで見られる。開くコマンドは、頼まれなければ自分では実行しない。
 - 文字だけの画面は、`e500 run` が出した画面の文字を報告に貼ってもよい。
+- **プレイ動画（MP4）を頼まれたら**、[references/video.md](references/video.md) の手順で撮る。液晶はエミュレータのリアル表示と同じ形で、音も入る。ひな形の JS をコピーして書き換える。頼まれなければ撮らない。
 
 ## 間違えやすいこと（アセンブリ）
 
@@ -163,6 +164,7 @@ INCLUDE ファイルの名前（`sprite_draw`、`random_seed`、`PAD_LEFT` な�
 | [references/basic.md](references/basic.md) | BASIC |
 | [references/manual.md](references/manual.md) | 使う人への説明書（TXT）: 機械語エリアの確保、読み込み、操作 |
 | [references/testing.md](references/testing.md) | `*.e500test.json`（機械語と BASIC） |
+| [references/video.md](references/video.md) | プレイ動画（MP4）を撮る: 液晶のリアル表示、音、自動で操作する bot |
 
 命令、IOCS、疑似命令、BASIC の命令、INCLUDE の名前は `e500 help 言葉` が早い。
 

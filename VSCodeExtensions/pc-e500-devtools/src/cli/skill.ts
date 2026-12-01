@@ -68,8 +68,8 @@ export function installStub(home: string, extension: string, force: boolean): { 
     if (old === text) continue;
     if (old !== undefined && !old.includes(STUB_MARK) && !force) { kept.push(to); continue; }
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    // A whole copy that was there: its references would be old.
-    if (force) fs.rmSync(path.join(home, place, "references"), { recursive: true, force: true });
+    // A whole copy that was there: its references and scripts would be old.
+    if (force) for (const old of ["references", "scripts"]) fs.rmSync(path.join(home, place, old), { recursive: true, force: true });
     fs.writeFileSync(to, text);
     written.push(to);
   }
