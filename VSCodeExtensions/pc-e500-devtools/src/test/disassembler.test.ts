@@ -49,6 +49,24 @@ describe("disassembler", () => {
     for (const bad of [() => readImage(file.slice(0, 10), "ce140f"), () => readImage(file.slice(0, 17), "ce140f"), () => readImage(file, "ce140f", 1), () => readImage(file, "raw"), () => readImage(file, "raw", 0xfffff)]) assert.throws(bad, DisassemblyError);
   });
 
+  // SAVE M "X:...",start,end,run puts the address to run in bytes 11-13: END names it,
+  // and the assembler writes it back, so the whole file comes out the same.
+  it("keeps the address to run of a SAVE M file", () => {
+    const code = Uint8Array.of(0x00, 0x9f, 0x07);
+    for (const [run, end] of [[0xbec01, "END    LBEC01"], [0xfffd8, "END    $FFFD8"]] as Array<[number, string]>) {
+      const file = loadMFile(0xbec00, code, run);
+      assert.deepEqual([...file.slice(11, 16)], [run & 255, run >> 8 & 255, run >> 16, 0x00, 0x0f]);
+      const { source } = disassemble(readImage(file, "ce140f"));
+      assert.ok(source.includes(end), source);
+      const again = assemble(source);
+      assert.equal(again.run, run);
+      assert.ok(Buffer.from(loadMFile(again.origin, again.binary, again.run)).equals(Buffer.from(file)));
+    }
+    assert.equal(assemble("        ORG $BEC00\n        RETF\n        END\n").run, undefined);
+    const wide = loadMFile(0xbec00, code, 0xbec01); wide[13] = 0x10;
+    assert.throws(() => readImage(wide, "ce140f"), DisassemblyError);
+  });
+
   const native = path.resolve(__dirname, "..", "..", "..", "..", "DisAssembler", "app", process.platform === "win32" ? "e500dasm.exe" : "e500dasm");
   it("writes what e500dasm writes", { skip: fs.existsSync(native) ? false : "e500dasm is not built" }, () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "e500dis-"));

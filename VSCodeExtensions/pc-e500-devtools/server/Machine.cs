@@ -123,12 +123,32 @@ internal sealed class Machine : IDisposable
                 keyWait = key.Cycles;
             }
             int slice = keyWait > 0 ? Math.Min(left, keyWait) : left;
+            // Look at the dots every 1/60 s of the machine's time, as the emulator's window does,
+            // so the share read for the screen is of the last moment, not of a long run.
+            if (Native.HasDuty) slice = Math.Min(slice, ShadeEvery);
             ulong before = Cycles;
             int result = Native.e500_debug_run(Handle, slice, first && resume ? 1 : 0, depth);
             first = false;
             keyWait = Math.Max(0, keyWait - (int)(Cycles - before));
+            if (Native.HasDuty && Cycles - shadeAt >= ShadeEvery) Shade();
             if (result != 0) return ((StopReason)result, (int)(Cycles - start));
         }
+    }
+
+    const int ShadeEvery = CpuHz / 60;
+    readonly byte[] shade = new byte[240 * 32];
+    ulong shadeAt;
+
+    /// <summary>
+    /// How dark each dot looks, 0 to 255: the share of time it was on (dots blinking for grey are
+    /// smoothed by the core, as the slow glass does). Null when the core cannot tell (before 0.2.1).
+    /// </summary>
+    internal byte[]? Shade()
+    {
+        if (!Native.HasDuty) return null;
+        Native.e500_pixels_duty(Handle, shade);
+        shadeAt = Cycles;
+        return (byte[])shade.Clone();
     }
 
     /// <summary>Runs one instruction (a prefix and its instruction are one).</summary>
@@ -284,6 +304,7 @@ internal sealed class Machine : IDisposable
         if (Native.e500_load(Handle, data, data.Length) == 0) throw new InvalidOperationException(Lang.L("この状態は読み込めません（別の ROM・RAM 構成のものなど）。", "This state cannot be loaded (it is of another ROM or RAM set-up, for example)."));
         ReleaseKeys();
         Native.e500_debug_clear_frames(Handle);
+        Shade();    // the time before the load is not this screen's
     }
 
     /// <summary>The machine-code area (start, size) from the pointer at BFD1Ah, or null when RAM is not set up.</summary>

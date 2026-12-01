@@ -48,6 +48,24 @@ describe("emulator (e500dbg)", { skip: available ? false : "e500dbg, e500core.dl
     assert.match((await client.screen()).text ?? "", />/);
   });
 
+  it("tells how dark the dots look when they blink (grey), with a core of 0.2.1 or later", async () => {
+    await client.loadState(base);
+    // Black and white: no shade.
+    assert.equal((await client.screen()).shade, undefined);
+    // The display turned off and on (3Eh, 3Fh to both controllers) every 2 ms or so: the lit dots blink.
+    const program = build("        ORG &BE000\nstart:  MV A,&3E\n        MV [&0A000],A\n        CALL wait\n        MV A,&3F\n        MV [&0A000],A\n        CALL wait\n        JR start\nwait:   MV I,200\nwait1:  DEC I\n        JRNZ wait1\n        RET\n");
+    await loadProgram(client, program);
+    await client.call(program.entry(), false);
+    await client.run(768000 / 2);
+    const screen = await client.screen();
+    if (!fs.readFileSync(core).includes("e500_pixels_duty")) { assert.equal(screen.shade, undefined); return; }
+    assert.ok(screen.shade, "a shade for the blinking dots");
+    const shade = Buffer.from(screen.shade, "base64");
+    assert.equal(shade.length, 240 * 32);
+    const grey = [...shade].filter(v => v > 40 && v < 215).length;
+    assert.ok(grey > 0, "some dots between off and on");
+  });
+
   it("stops at a breakpoint mapped from a source line, and returns a near call", async () => {
     await client.loadState(base);
     const program = build("        ORG &BE000\nstart:  MV A,0\n        MV IL,10\nloop:   ADD A,IL\n        DEC IL\n        JRNZ loop\n        RET\n");

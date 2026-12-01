@@ -70,7 +70,9 @@
   <text x="347" y="174" class="s" text-anchor="middle">長さ 000040h</text>
   <polyline points="424,148 424,154 570,154 570,148" fill="none" stroke="#52606D" stroke-width="1.2"/>
   <text x="497" y="174" class="s" text-anchor="middle">開始 0BEC00h</text>
-  <polyline points="574,148 574,154 820,154 820,148" fill="none" stroke="#52606D" stroke-width="1.2"/>
-  <text x="697" y="174" class="s" text-anchor="middle">いつも同じ</text>
+  <polyline points="574,148 574,154 720,154 720,148" fill="none" stroke="#52606D" stroke-width="1.2"/>
+  <text x="647" y="174" class="s" text-anchor="middle">実行アドレスなし</text>
+  <polyline points="724,148 724,154 820,154 820,148" fill="none" stroke="#52606D" stroke-width="1.2"/>
+  <text x="772" y="174" class="s" text-anchor="middle">いつも同じ</text>
   <text x="24" y="216" class="s">長さ = 終了 − 開始 + 1 = BEC3Fh − BEC00h + 1 = 40h（64 バイト）。ファイル全体は 16 + 64 = 80 バイト。</text>
 </svg>

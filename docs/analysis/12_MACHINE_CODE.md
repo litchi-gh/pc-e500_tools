@@ -290,7 +290,7 @@ SAVE M "X:PROG.BIN",&HBEC00,&HBEC3F     ' 機械語エリアの内容を保存
 LOAD M "X:PROG.BIN"                     ' ヘッダのアドレスへ戻す
 ```
 
-ファイル先頭には 16 バイトのヘッダ（`FF 00 06 01 10 長さ3 開始3 FF FF FF 00 0F`）が付きます。`e500asm -f ce140f` が同じヘッダを生成し、`e500dasm -f ce140f` がそれを読みます。詳細は [ファイル形式](../manual/19_FILE_FORMATS.md#機械語load-m--save-m) にあります。
+ファイル先頭には 16 バイトのヘッダ（`FF 00 06 01 10 長さ3 開始3 実行3 00 0F`）が付きます。実行アドレスは `SAVE M "X:PROG.BIN",&HBEC00,&HBEC3F,&HBEC00` のように 4 つ目の値を書いたときだけ入り、書かなければ `FF FF FF` です。実行アドレスのあるファイルは、アドレスを付けない `LOAD M` で読み込むとそこから実行されます（実験。ROM 7.2 をエミュレータで動かした）。`e500asm -f ce140f` が同じヘッダを生成し、`e500dasm -f ce140f` がそれを読みます。詳細は [ファイル形式](../manual/19_FILE_FORMATS.md#機械語load-m--save-m) にあります。
 
 ![SAVE M のヘッダ](../images/analysis/machine-code-savem.svg)
 
