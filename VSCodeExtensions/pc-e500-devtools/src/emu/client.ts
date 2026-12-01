@@ -10,7 +10,8 @@ export interface Registers {
 }
 
 export interface Frame { site: number; target: number; sp: number; interrupt: boolean }
-export interface Screen { pixels: string; symbols: number[]; text?: string }
+/** The LCD: `pixels` one bit a dot; `shade` (a byte a dot, 0 to 255) how dark each dot looks, only when some dot is grey. */
+export interface Screen { pixels: string; symbols: number[]; text?: string; shade?: string }
 /** "read": an instruction read a watched byte (address); the instruction has run, pc is after it. */
 export interface Stopped { reason: "breakpoint" | "step" | "pause" | "exception" | "return" | "read"; pc: number; registers?: Registers; address?: number }
 export interface RunResult { reason: "return" | "breakpoint" | "exception" | "timeout" | "idle" | "read"; cycles: number; pc: number; registers?: Registers; address?: number }

@@ -243,6 +243,16 @@ describe("command line", () => {
     const png = lcdPng(bits, 2);
     assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [480, 64]);
+    assert.equal(png[24], 1);    // one bit a dot
+    // With the server's shade (grey by blinking dots): a byte a dot, 256 colours from the glass to the ink.
+    const shade = new Uint8Array(240 * 32);
+    shade[0] = 128;
+    const grey = lcdPng(bits, 2, shade);
+    assert.equal(grey[24], 8);
+    const plte = grey.indexOf("PLTE");
+    assert.equal(grey.readUInt32BE(plte - 4), 256 * 3);
+    assert.deepEqual([...grey.subarray(plte + 4, plte + 7)], [189, 208, 139]);
+    assert.deepEqual([...grey.subarray(plte + 4 + 255 * 3, plte + 4 + 256 * 3)], [36, 53, 29]);
   });
 
   it("prints the skill, its links turned into commands", () => {
