@@ -8,11 +8,15 @@ public sealed record ListingLine(SourceLine Source, int Address, byte[] Bytes);
 public sealed record AssemblyResult(int Origin, byte[] Binary, IReadOnlyDictionary<string, long> Symbols, IReadOnlyList<ListingLine> Listing)
 {
     public IReadOnlyList<string> InputFiles { get; init; } = [];
-    /// <summary>The file LOAD M reads from a CE-140F, as SAVE M writes it: a 16-byte header with the length and the address, then the bytes.</summary>
+    /// <summary>The address to run, from END address; null when END has none.</summary>
+    public int? RunAddress { get; init; }
+    /// <summary>The file LOAD M reads from a CE-140F, as SAVE M writes it: a 16-byte header with the length, the address and the
+    /// address to run (FF FF FF for none, as SAVE M "X:...",start,end without the fourth value writes), then the bytes.</summary>
     public byte[] LoadMFile()
     {
         if (Origin + Binary.Length > 0x100000) throw new AssemblyException("The program runs past FFFFFh");
-        byte[] file = [0xFF, 0x00, 0x06, 0x01, 0x10, (byte)Binary.Length, (byte)(Binary.Length >> 8), (byte)(Binary.Length >> 16), (byte)Origin, (byte)(Origin >> 8), (byte)(Origin >> 16), 0xFF, 0xFF, 0xFF, 0x00, 0x0F, .. Binary];
+        int run = RunAddress ?? 0xFFFFFF;
+        byte[] file = [0xFF, 0x00, 0x06, 0x01, 0x10, (byte)Binary.Length, (byte)(Binary.Length >> 8), (byte)(Binary.Length >> 16), (byte)Origin, (byte)(Origin >> 8), (byte)(Origin >> 16), (byte)run, (byte)(run >> 8), (byte)(run >> 16), 0x00, 0x0F, .. Binary];
         return file;
     }
     public string IntelHex()
@@ -176,12 +180,12 @@ public sealed class Assembler
         var binaryFiles = new Dictionary<Statement, byte[]>();
         var binaryPaths = new HashSet<string>(FileNames);
         var previousLayout = Array.Empty<(int, int)>();
-        List<ListingLine> listing = []; Dictionary<string, long> symbols = []; int finalPc = options.Origin; bool converged = false;
+        List<ListingLine> listing = []; Dictionary<string, long> symbols = []; int finalPc = options.Origin; bool converged = false; int? run = null;
         for (int pass = 0; pass < 65; pass++)
         {
             bool strict = converged;
             symbols = new(options.Defines, StringComparer.OrdinalIgnoreCase); listing = []; var layout = new List<(int, int)>();
-            int pc = options.Origin;
+            int pc = options.Origin; run = null;
             var equs = statements.Select((s, i) => (s, i)).Where(x => x.s.Op == "EQU" && x.s.Label != null).ToDictionary(x => x.s.Label!, StringComparer.OrdinalIgnoreCase);
             var resolving = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var equValues = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
@@ -278,7 +282,7 @@ public sealed class Assembler
                             data = raw[offset..(offset + length)]; break;
                         }
                         case "ASSERT": RequireCount(s, 1); if (Eval(s.Args[0]) == 0 && strict) throw new AssemblyException("ASSERT failed"); break;
-                        case "END": RequireCount(s, 0); break;
+                        case "END": RequireCount(s, 0, 1); if (s.Args.Length == 1) run = Range(s.Args[0], 0, 0xfffff); break;
                         case "INCLUDE": throw new AssemblyException("INCLUDE requires AssembleFile");
                         default:
                             data = new InstructionEncoder(Eval, pc, strict, LowLabel).Encode(s.Op, s.Args);
@@ -314,6 +318,6 @@ public sealed class Assembler
                 if (occupied[index]) throw At(line.Source, $"Overlapping output at {line.Address + i:X5}h");
                 occupied[index] = true; binary[index] = line.Bytes[i];
             }
-        return new(origin, binary, symbols, listing) { InputFiles = binaryPaths.ToArray() };
+        return new(origin, binary, symbols, listing) { InputFiles = binaryPaths.ToArray(), RunAddress = run };
     }
 }

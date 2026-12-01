@@ -57,9 +57,12 @@ export class Program {
     return Number(value) & 0xfffff;
   }
 
-  /** The entry point: `entry` if given, else the label START or MAIN, else the first byte. */
+  /** The address to run from END address, or undefined. */
+  get run(): number | undefined { return this.result.run; }
+  /** The entry point: `entry` if given, else the address of END address, else the label START or MAIN, else the first byte. */
   entry(given?: string): number {
     if (given !== undefined && given.trim() !== "") return this.resolve(given);
+    if (this.result.run !== undefined) return this.result.run;
     for (const name of ["START", "MAIN"]) {
       const at = this.result.labels.get(name);
       if (at !== undefined) return at;

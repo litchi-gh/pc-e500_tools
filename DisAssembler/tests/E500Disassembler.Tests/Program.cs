@@ -78,6 +78,27 @@ var plain = new Disassembler().Disassemble(InputImage.Read([0x12,0],InputFormat.
 Check(!plain.Source.Contains("LB") && !plain.Source.Contains("B0000 |") && plain.Source.Contains("JR     +$00"), "display options");
 Check(new Disassembler().Disassemble(ce).Source.Contains("CE-140F header:"), "header comment");
 
+// A run address in the header (SAVE M "X:...",start,end,run): read, named by END, and
+// written back by the assembler, so the whole file comes out the same.
+{
+    byte[] code = new Assembler().AssembleText("ORG $B8000\nDB 0\nstart: MV A,1\nRETF\n").Binary;
+    byte[] withRun = Header(0xB8000, code); withRun[11] = 0x01; withRun[12] = 0x80; withRun[13] = 0x0B;
+    var image = InputImage.Read(withRun, InputFormat.Ce140f);
+    Check(image.RunAddress == 0xB8001, "run address read");
+    Check(ce.RunAddress is null, "FF FF FF is no run address");
+    string source = new Disassembler().Disassemble(image).Source;
+    Check(source.Contains("LB8001:") && source.Contains("END    LB8001"), "END names the run address\n" + source);
+    var again = new Assembler().AssembleText(source);
+    Check(again.RunAddress == 0xB8001 && again.LoadMFile().AsSpan().SequenceEqual(withRun), "run address round trip");
+    // Outside the code, END gives the number.
+    byte[] romRun = Header(0xB8000, code); romRun[11] = 0xD8; romRun[12] = 0xFF; romRun[13] = 0x0F;
+    string romSource = new Disassembler().Disassemble(InputImage.Read(romRun, InputFormat.Ce140f)).Source;
+    Check(romSource.Contains("END    $FFFD8") && new Assembler().AssembleText(romSource).LoadMFile().AsSpan().SequenceEqual(romRun), "run address outside the code");
+    byte[] wide = Header(0xB8000, code); wide[13] = 0x10;
+    Reject(() => InputImage.Read(wide, InputFormat.Ce140f), "beyond");
+    Check(new Assembler().AssembleText("ORG $B8000\nRETF\n").LoadMFile()[11..14].SequenceEqual(new byte[] { 0xff, 0xff, 0xff }), "no END address: FF FF FF");
+}
+
 // ED/FD use wide-register aliases, unlike ordinary register operands.
 foreach (var (raw, meaning) in new (byte[], string)[] {
     ([0xfd,0x01], "MV BA, I"), ([0xfd,0x10], "MV I, BA"),

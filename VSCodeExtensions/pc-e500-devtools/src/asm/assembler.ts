@@ -60,6 +60,8 @@ export interface AsmResult {
   readonly names: ReadonlyMap<string, string>;
   /** Every file read: the source, INCLUDE and INCBIN. */
   readonly inputFiles: readonly string[];
+  /** The address to run, from END address (written into the LOAD M header); undefined when END has none. */
+  readonly run?: number;
 }
 
 export const DIRECTIVES: ReadonlySet<string> = new Set(["ORG", "EQU", "DB", "DEFB", "BYTE", "DW", "DEFW", "WORD", "DP", "DS", "DEFS", "SPACE", "ALIGN", "INCLUDE", "INCBIN", "END", "ASSERT"]);
@@ -299,6 +301,7 @@ export function assemble(source: string, options: AsmOptions = {}): AsmResult {
   let listing: Array<{ s: Statement; address: number; data: Uint8Array }> = [];
   let converged = false;
   let finalPc = 0;
+  let run: number | undefined;
   const binaryFiles = new Map<Statement, Uint8Array>();
 
   for (let pass = 0; pass < 65; pass += 1) {
@@ -307,6 +310,7 @@ export function assemble(source: string, options: AsmOptions = {}): AsmResult {
     listing = [];
     const layout: Array<[number, number]> = [];
     let pc = options.origin ?? 0;
+    run = undefined;
     const equValues = new Map<string, bigint>();
 
     const known = (name: string): bigint => {
@@ -427,7 +431,7 @@ export function assemble(source: string, options: AsmOptions = {}): AsmResult {
             break;
           }
           case "ASSERT": requireCount(1); if (eval_(s.args[0]) === 0n && strict) throw new AssemblyError(L("ASSERT が成立しません。", "ASSERT failed."), "ASM070"); break;
-          case "END": requireCount(0); break;
+          case "END": requireCount(0, 1); if (s.args.length === 1) run = range(s.args[0], 0, 0xfffff); break;
           default:
             data = Uint8Array.from(new InstructionEncoder(eval_, pc, strict, lowLabel).encode(s.op, s.args));
             if (strict && (pc & 0xffff) + data.length > 0x10000) throw new AssemblyError(L("命令が 64 KiB セグメント境界をまたいでいます。", "The instruction crosses a 64 KiB segment boundary."), "ASM041");
@@ -489,7 +493,7 @@ export function assemble(source: string, options: AsmOptions = {}): AsmResult {
   for (const x of listing) if (x.s.label !== undefined && x.s.op !== "EQU") labels.set(x.s.label.toUpperCase(), Number(symbols.get(x.s.label.toUpperCase()) ?? BigInt(x.address)));
   const names = new Map<string, string>();
   for (const n of [...Object.keys(options.defines ?? {}), ...listing.flatMap(x => (x.s.label === undefined ? [] : [x.s.label]))]) if (!names.has(n.toUpperCase())) names.set(n.toUpperCase(), n);
-  return { issues, origin, binary, symbols, lines, labels, names, listing: listing.map(x => ({ file: x.s.file, line: x.s.sourceLine, address: x.address, data: x.data })), inputFiles: [...inputFiles] };
+  return { issues, origin, binary, symbols, lines, labels, names, listing: listing.map(x => ({ file: x.s.file, line: x.s.sourceLine, address: x.address, data: x.data })), inputFiles: [...inputFiles], run };
 }
 
 export function lintAsm(source: string, options: AsmOptions = {}): LintIssue[] {

@@ -156,7 +156,7 @@ export async function makeBin(resource: vscode.Uri | undefined, host: AsmHost, o
   const name = binName(uri.fsPath);
   const target = path.join(path.dirname(uri.fsPath), name);
   try {
-    const bytes = loadMFile(program.origin, program.binary);
+    const bytes = loadMFile(program.origin, program.binary, program.run);
     if (program.inputFiles.some(f => path.resolve(f).toLowerCase() === path.resolve(target).toLowerCase())) throw new Error(L("プログラムが INCBIN などで使うファイルです。", "The program uses that file (INCBIN ...)."));
     if (!await mayReplace(target, program.origin, sharesName(uri.fsPath, binName))) return;
     await fs.promises.writeFile(target, bytes);
