@@ -26,9 +26,11 @@ public sealed class Disassembler
 
         var lines = new Decoder(image.Payload, image.Origin).Decode(token);
         var starts = lines.Select(x => x.Address).ToHashSet();
+        // The run address of the header gets a label too, for END to name.
+        int? run = image.RunAddress;
         var labels = options.GenerateLabels
-            ? lines.Where(x => x.BranchTarget.HasValue && starts.Contains(x.BranchTarget.Value))
-                .Select(x => x.BranchTarget!.Value).Distinct().Order().ToDictionary(x => x, x => $"{options.LabelPrefix}{x:X5}")
+            ? lines.Where(x => x.BranchTarget.HasValue && starts.Contains(x.BranchTarget.Value)).Select(x => x.BranchTarget!.Value)
+                .Concat(run is int r && starts.Contains(r) ? [r] : []).Distinct().Order().ToDictionary(x => x, x => $"{options.LabelPrefix}{x:X5}")
             : new Dictionary<int, string>();
 
         var source = new StringBuilder();
@@ -38,6 +40,8 @@ public sealed class Disassembler
             : $"; Input: RAW, {image.Payload.Length} bytes");
         if (image.Format == InputFormat.Ce140f)
             source.AppendLine("; CE-140F header: " + Convert.ToHexString(image.Header, 0, image.Header.Length).Chunk(2).Select(x => new string(x)).Aggregate((a, b) => a + " " + b));
+        if (run is int runAt)
+            source.AppendLine($"; Run address: {runAt:X5}h (CALL &H{runAt:X5}); END names it, so the header comes out the same");
         source.AppendLine($"        ORG ${image.Origin:X5}");
         source.AppendLine();
 
@@ -55,7 +59,8 @@ public sealed class Disassembler
             if (comments.Count != 0) body = body.PadRight(42) + (body.Length >= 42 ? " " : "") + "; " + string.Join(" | ", comments);
             source.AppendLine(body.TrimEnd());
         }
-        source.AppendLine("        END");
+        // END with the run address writes it back into the header (e500asm -f ce140f).
+        source.AppendLine(run is int at ? "        END    " + (labels.TryGetValue(at, out string? name) ? name : $"${at:X5}") : "        END");
         return new(image, lines, source.ToString());
     }
 

@@ -124,7 +124,7 @@ VS Code の標準のキーを使います。
 | `ram` | 両方 | 設定 | 内蔵 RAM（KB） |
 | `speed` | 両方 | 設定 | 速さ |
 | `state` | 両方 | なし | 初期化の代わりに読み込む、エミュレータの状態（`*.e500state`） |
-| `entry` | ASM | `START` → `MAIN` → 先頭 | 開始するラベルかアドレス |
+| `entry` | ASM | `END` のアドレス → `START` → `MAIN` → 先頭 | 開始するラベルかアドレス |
 | `mode` | ASM | `basic` | `basic`: BASIC の `CALL` で動かす。`direct`: 直接呼ぶ |
 | `return` | ASM | `far` | `direct` のときの戻り方。`far` = `RETF`、`near` = `RET` |
 | `registers` | ASM | なし | `direct` のとき、呼ぶ前のレジスタ（`{"A": 3, "X": "&HBED00"}`） |

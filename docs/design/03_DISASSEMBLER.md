@@ -183,7 +183,8 @@ CE-140F の形式では、先頭の 5 バイト、終わりの 5 バイト、長
 | CE-140F に `--org` | `CE-140F input uses the header address; --org is for RAW only` |
 | 16 バイト未満 | `… shorter than its 16-byte header` |
 | 先頭が `FF 00 06 01 10` でない | `Not a CE-140F SAVE M machine-code header …` |
-| 終わりが `FF FF FF 00 0F` でない | `Unsupported CE-140F header tail …` |
+| 終わりが `00 0F` でない | `Unsupported CE-140F header tail …` |
+| 実行アドレスが `FF FF FF` でも 1 MB 以内でもない | `Run address … beyond FFFFFh` |
 | ヘッダーの長さとファイルの長さが違う | `Header length … does not match payload length …; no data was discarded` |
 | 20 ビットの空間に入らない | `Image must fit in addresses 00000h..FFFFFh` |
 | 1 MB + 16 バイトより大きい | `Input exceeds the SC62015 1 MiB address space plus header` |
