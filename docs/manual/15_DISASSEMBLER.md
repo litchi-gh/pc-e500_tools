@@ -159,6 +159,8 @@ cmp PROG.BIN REBUILT.BIN
 
 Windows では「相違点は検出されませんでした」と出れば、Linux と macOS では何も表示されなければ、1 バイトも違いません。逆アセンブラの出力はいつも元と同じバイト列に戻ります。
 
+ヘッダーに実行アドレスがあるファイル（`SAVE M` に 4 つ目の値を付けて保存したもの）は、そのアドレスにラベルを付け、最後を `END ラベル` にします。アセンブルし直すと、実行アドレスもヘッダーに戻ります。
+
 ![往復のしくみ](../images/disassembler-verify.svg)
 
 `REBUILT.BIN` はそのまま実機の `LOAD M` で読めます。
@@ -171,7 +173,8 @@ Windows では「相違点は検出されませんでした」と出れば、Lin
 | `CE-140F file is shorter than its 16-byte header` | ヘッダーのないファイル。`--format raw` にする |
 | `CE-140F input uses the header address; --org is for RAW only` | `--org` を外す |
 | `Not a CE-140F SAVE M machine-code header …` | `SAVE M` のファイルではない。`--format raw` にする |
-| `Unsupported CE-140F header tail …` | ヘッダーの終わりが `FF FF FF 00 0F` でない |
+| `Unsupported CE-140F header tail …` | ヘッダーの終わりが `00 0F` でない |
+| `Run address … beyond FFFFFh` | ヘッダーの実行アドレスが 1 MB を超える |
 | `Header length … does not match payload length …` | 途中で切れている、または余分なデータがある |
 | `Image must fit in addresses 00000h..FFFFFh` | 開始アドレスと長さを合わせると 1 MB を超える |
 

@@ -5,17 +5,19 @@ import * as path from "node:path";
 import { hex5, Program } from "../emu/program";
 
 export const HEADER = 16;
-const HEAD = [0xff, 0x00, 0x06, 0x01, 0x10], TAIL = [0xff, 0xff, 0xff, 0x00, 0x0f];
+// Bytes 11-13 are the address to run (FF FF FF for none), as SAVE M "X:...",start,end,run writes them; 00 0F ends the header.
+const HEAD = [0xff, 0x00, 0x06, 0x01, 0x10], TAIL = [0x00, 0x0f];
 const le24 = (n: number): number[] => [n & 255, (n >> 8) & 255, (n >> 16) & 255];
 
-export function loadMFile(origin: number, binary: Uint8Array): Uint8Array {
+/** The LOAD M file of a program: the header (with the address to run, when there is one) and the bytes. */
+export function loadMFile(origin: number, binary: Uint8Array, run?: number): Uint8Array {
   if (origin < 0 || origin + binary.length > 0x100000) throw new RangeError(`${hex5(origin)} + ${binary.length}`);
-  return Uint8Array.from([...HEAD, ...le24(binary.length), ...le24(origin), ...TAIL, ...binary]);
+  return Uint8Array.from([...HEAD, ...le24(binary.length), ...le24(origin), ...le24(run ?? 0xffffff), ...TAIL, ...binary]);
 }
 
 /** Where a LOAD M file goes, or undefined when it is not one. */
 export function loadMOrigin(file: Uint8Array): number | undefined {
-  return file.length >= HEADER && HEAD.every((b, i) => file[i] === b) && TAIL.every((b, i) => file[11 + i] === b)
+  return file.length >= HEADER && HEAD.every((b, i) => file[i] === b) && TAIL.every((b, i) => file[14 + i] === b)
     ? file[8] | (file[9] << 8) | (file[10] << 16) : undefined;
 }
 

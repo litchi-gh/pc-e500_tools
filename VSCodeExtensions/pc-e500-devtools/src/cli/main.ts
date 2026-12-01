@@ -129,7 +129,7 @@ function asmCommand(a: Arguments): number {
   keepSources(targets, result.inputFiles);
   const listing = last(a, "listing"), symbols = last(a, "symbols");
   if (format === "ce140f" && result.origin + result.binary.length > 0x100000) { note(L("プログラムが FFFFFh を越えます。", "The program runs past FFFFFh.")); return 1; }
-  const outputs: Array<[string, string | Uint8Array]> = [[out, format === "bin" ? result.binary : format === "hex" ? intelHex(result.origin, result.binary) : loadMFile(result.origin, result.binary)]];
+  const outputs: Array<[string, string | Uint8Array]> = [[out, format === "bin" ? result.binary : format === "hex" ? intelHex(result.origin, result.binary) : loadMFile(result.origin, result.binary, result.run)]];
   if (listing !== undefined) outputs.push([listing, listingText(result, f => (samePath(f, file) ? read(file) : read(f)))]);
   if (symbols !== undefined) outputs.push([symbols, symbolText(result)]);
   writeAll(outputs);
@@ -333,7 +333,7 @@ async function runCommand(a: Arguments): Promise<number> {
     }
     const screen = await client.screen(), mode = await client.mode(), registers = await client.registers();
     const bits = Buffer.from(screen.pixels, "base64");
-    if (png) fs.writeFileSync(png, lcdPng(bits));
+    if (png) fs.writeFileSync(png, lcdPng(bits, 4, screen.shade ? Buffer.from(screen.shade, "base64") : undefined));
     const memory: Record<string, string> = {};
     for (const m of a.options.get("memory") ?? []) {
       const [where, length] = m.split(":");
@@ -393,7 +393,7 @@ function binCommand(a: Arguments): number {
   if (program.end > 0x100000) { note(L("プログラムが FFFFFh を越えます。", "The program runs past FFFFFh.")); return 1; }
   const outside = lines.reserve === undefined;
   if (outside) note(L(`${hex5(program.origin)}〜${hex5(program.end - 1)} は機械語エリア（BFBFFh まで）ではありません。ORG を確かめてください。`, `${hex5(program.origin)}-${hex5(program.end - 1)} is not in the machine-code area (up to BFBFFh). Check the ORG.`));
-  writeAll([[target, loadMFile(program.origin, program.binary)]]);
+  writeAll([[target, loadMFile(program.origin, program.binary, program.run)]]);
   if (json) print(JSON.stringify({ file: target, outside, origin: hex5(program.origin), end: hex5(program.end - 1), bytes: program.binary.length, entry: hex5(program.entry()), ...lines }, undefined, 1));
   else {
     print(L(`${target}: ${program.binary.length} バイト、${hex5(program.origin)}〜${hex5(program.end - 1)}、開始 ${hex5(program.entry())}`, `${target}: ${program.binary.length} bytes, ${hex5(program.origin)}-${hex5(program.end - 1)}, starts at ${hex5(program.entry())}`));

@@ -258,6 +258,10 @@
   const DOT_FILL_X = 0.82, DOT_FILL_Y = 0.86;
   let real = !!saved.real;
   let pixels = new Uint8Array(960);
+  // How dark each dot looks (0 to 255), when the machine shows grey by blinking dots; else null.
+  /** @type {Uint8Array | null} */
+  let shade = null;
+  const level = (/** @type {number} */ i) => shade ? shade[i] : ((pixels[i >> 3] >> (7 - (i & 7))) & 1) * 255;
   let symbols = [0, 0, 0, 0];
   const lcd = document.createElement("canvas"); lcd.width = 240; lcd.height = 32;
   const lcdG = /** @type {CanvasRenderingContext2D} */ (lcd.getContext("2d"));
@@ -269,8 +273,7 @@
       // Packed: one dot one cell, edge to edge; off dots are the glass.
       const data = lcdImage.data;
       for (let i = 0; i < 240 * 32; i++) {
-        const on = (pixels[i >> 3] >> (7 - (i & 7))) & 1;
-        data[i * 4] = INK[0]; data[i * 4 + 1] = INK[1]; data[i * 4 + 2] = INK[2]; data[i * 4 + 3] = on ? 255 : 0;
+        data[i * 4] = INK[0]; data[i * 4 + 1] = INK[1]; data[i * 4 + 2] = INK[2]; data[i * 4 + 3] = level(i);
       }
       lcdG.putImageData(lcdImage, 0, 0);
       g.imageSmoothingEnabled = false;
@@ -284,7 +287,13 @@
     g.fillStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},0.07)`;
     for (let y = 0; y < 32; y++) for (let x = 0; x < 240; x++) g.fillRect(d.x + x * cw, d.y + y * ch, dw, dh);
     g.fillStyle = rgb(INK[0], INK[1], INK[2]);
-    for (let i = 0; i < 240 * 32; i++) if ((pixels[i >> 3] >> (7 - (i & 7))) & 1) g.fillRect(d.x + (i % 240) * cw, d.y + Math.floor(i / 240) * ch, dw, dh);
+    for (let i = 0; i < 240 * 32; i++) {
+      const v = level(i);
+      if (v === 0) continue;
+      g.globalAlpha = v / 255;
+      g.fillRect(d.x + (i % 240) * cw, d.y + Math.floor(i / 240) * ch, dw, dh);
+    }
+    g.globalAlpha = 1;
   }
 
   function drawSymbols(/** @type {CanvasRenderingContext2D} */ g) {
@@ -479,6 +488,7 @@
     const m = event.data;
     if (m.type === "frame") {
       pixels = Uint8Array.from(atob(m.pixels), c => c.charCodeAt(0));
+      shade = m.shade ? Uint8Array.from(atob(m.shade), c => c.charCodeAt(0)) : null;
       symbols = m.symbols ?? symbols;
       schedule();
     } else if (m.type === "state") {

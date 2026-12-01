@@ -5,6 +5,8 @@ public sealed class DisassemblyException(string message) : Exception(message);
 
 public sealed record InputImage(byte[] Payload, int Origin, InputFormat Format, byte[] Header)
 {
+    /// <summary>The address to run in a CE-140F header (bytes 11-13, as SAVE M "X:...",start,end,run writes them); null for FF FF FF, none.</summary>
+    public int? RunAddress => Format == InputFormat.Ce140f && Read24(Header, 11) is int run && run != 0xffffff ? run : null;
     public static InputImage Read(byte[] file, InputFormat format, int? rawOrigin = null)
     {
         if (format is not (InputFormat.Raw or InputFormat.Ce140f)) throw new DisassemblyException("Unknown input format");
@@ -18,8 +20,11 @@ public sealed record InputImage(byte[] Payload, int Origin, InputFormat Format, 
         if (file.Length < 16) throw new DisassemblyException("CE-140F file is shorter than its 16-byte header");
         if (!file.AsSpan(0, 5).SequenceEqual(new byte[] { 0xff, 0, 6, 1, 0x10 }))
             throw new DisassemblyException("Not a CE-140F SAVE M machine-code header (expected FF 00 06 01 10)");
-        if (!file.AsSpan(11, 5).SequenceEqual(new byte[] { 0xff, 0xff, 0xff, 0, 0x0f }))
-            throw new DisassemblyException("Unsupported CE-140F header tail (expected FF FF FF 00 0F)");
+        // Bytes 11-13 are the address to run (FF FF FF: none); 00 0F closes the header.
+        if (!file.AsSpan(14, 2).SequenceEqual(new byte[] { 0, 0x0f }))
+            throw new DisassemblyException("Unsupported CE-140F header tail (expected 00 0F after the run address)");
+        if (Read24(file, 11) is int run && run != 0xffffff && run > 0xfffff)
+            throw new DisassemblyException($"Run address {run:X6}h in the CE-140F header is beyond FFFFFh");
         int length = Read24(file, 5), origin = Read24(file, 8);
         if (length != file.Length - 16) throw new DisassemblyException($"Header length {length} does not match payload length {file.Length - 16}; no data was discarded");
         ValidateRange(origin, length);

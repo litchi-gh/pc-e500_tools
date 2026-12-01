@@ -85,9 +85,12 @@
   <text x="442.0" y="266" class="b" text-anchor="middle">開始アドレス</text>
   <text x="442.0" y="284" class="s" text-anchor="middle">下位から並ぶ</text>
   <text x="442.0" y="300" class="s" text-anchor="middle">→ 0BEC00h</text>
-  <path d="M511,240 v8 H725 v-8" fill="none" stroke="#7B8794" stroke-width="1.5"/>
-  <text x="618.0" y="266" class="b" text-anchor="middle">固定</text>
-  <text x="618.0" y="284" class="s" text-anchor="middle">FF FF FF 00 0F</text>
+  <path d="M511,240 v8 H637 v-8" fill="none" stroke="#7B8794" stroke-width="1.5"/>
+  <text x="574.0" y="266" class="b" text-anchor="middle">実行アドレス</text>
+  <text x="574.0" y="284" class="s" text-anchor="middle">なしは FF FF FF</text>
+  <path d="M643,240 v8 H725 v-8" fill="none" stroke="#7B8794" stroke-width="1.5"/>
+  <text x="684.0" y="266" class="b" text-anchor="middle">固定</text>
+  <text x="684.0" y="284" class="s" text-anchor="middle">00 0F</text>
   <text x="24" y="372" class="b">ASCII ファイル（LOAD / SAVE ,A）  ヘッダなしのテキスト</text>
   <rect x="24" y="388" width="40" height="28" rx="2" fill="#F3F5F8" stroke="#7B8794" stroke-width="1"/>
   <text x="44.0" y="407.0" class="m" xml:space="preserve" text-anchor="middle">31</text>

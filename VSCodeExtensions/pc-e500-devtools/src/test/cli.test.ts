@@ -243,6 +243,16 @@ describe("command line", () => {
     const png = lcdPng(bits, 2);
     assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [480, 64]);
+    assert.equal(png[24], 1);    // one bit a dot
+    // With the server's shade (grey by blinking dots): a byte a dot, 256 colours from the glass to the ink.
+    const shade = new Uint8Array(240 * 32);
+    shade[0] = 128;
+    const grey = lcdPng(bits, 2, shade);
+    assert.equal(grey[24], 8);
+    const plte = grey.indexOf("PLTE");
+    assert.equal(grey.readUInt32BE(plte - 4), 256 * 3);
+    assert.deepEqual([...grey.subarray(plte + 4, plte + 7)], [189, 208, 139]);
+    assert.deepEqual([...grey.subarray(plte + 4 + 255 * 3, plte + 4 + 256 * 3)], [36, 53, 29]);
   });
 
   it("prints the skill, its links turned into commands", () => {
@@ -250,7 +260,7 @@ describe("command line", () => {
     assert.ok(!text.startsWith("---") && text.includes("BASIC か機械語か"));
     assert.ok(!/\]\((references\/)?[a-z]+\.md/.test(text), "a link to a reference is left");
     assert.ok(text.includes("`e500 guide basic`"));
-    assert.deepEqual(guideTopics(extensionRoot), ["app", "assembly", "basic", "game", "hardware", "manual", "testing"]);
+    assert.deepEqual(guideTopics(extensionRoot), ["app", "assembly", "basic", "game", "hardware", "manual", "testing", "video"]);
     for (const t of guideTopics(extensionRoot)) assert.ok(!/\]\([a-z]+\.md/.test(guideText(extensionRoot, t) ?? "x"), t);
     assert.equal(guideText(extensionRoot, "../SKILL"), undefined);
     const r = e500("guide", "basic");
@@ -299,12 +309,12 @@ describe("skill", () => {
   const text = (f: string): string => fs.readFileSync(path.join(skill, f), "utf8");
 
   it("links to files it has, and names commands there are", () => {
-    for (const f of ["SKILL.md", "references/assembly.md", "references/game.md", "references/basic.md", "references/testing.md", "references/hardware.md", "references/app.md", "references/manual.md"])
+    for (const f of ["SKILL.md", "references/assembly.md", "references/game.md", "references/basic.md", "references/testing.md", "references/hardware.md", "references/app.md", "references/manual.md", "references/video.md"])
       for (const [, to] of text(f).matchAll(/\]\((?!https?:)([^)#]+)\)/g)) assert.ok(fs.existsSync(path.join(skill, path.dirname(f), to)), `${f}: ${to}`);
     // The documents of the repository it names, and their headings: no section numbers, which change.
     const repository = path.resolve(extensionRoot, "..", "..");
     let named = 0;
-    for (const f of ["SKILL.md", "references/assembly.md", "references/game.md", "references/basic.md", "references/testing.md", "references/hardware.md", "references/app.md", "references/manual.md"]) {
+    for (const f of ["SKILL.md", "references/assembly.md", "references/game.md", "references/basic.md", "references/testing.md", "references/hardware.md", "references/app.md", "references/manual.md", "references/video.md"]) {
       assert.doesNotMatch(text(f), /§/, f);
       for (const [, to, headings] of text(f).matchAll(/`((?:docs|Samples)\/[\w\/.-]+)`((?:「[^」]+」)*)/g)) {
         const file = path.join(repository, to);
@@ -317,6 +327,14 @@ describe("skill", () => {
     assert.ok(named > 40);
     const usage = e500("--help").out;
     for (const [, c] of text("SKILL.md").matchAll(/`e500 (\w+)/g)) assert.ok(usage.includes(`e500 ${c}`), c);
+  });
+
+  it("has a video template that Node can read", () => {
+    const file = path.join(skill, "scripts", "record_video.js");
+    const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    // What references/video.md tells to change is there.
+    for (const name of ["const SETTINGS", "async function bot(m)", "async function until(m)", "==== ここを書き換える ====", "const LABELS"]) assert.ok(text("scripts/record_video.js").includes(name), name);
   });
 
   it("has examples without mistakes", () => {
