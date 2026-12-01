@@ -61,7 +61,7 @@ export class EmulatorPanel implements vscode.Disposable {
       return;
     }
     const client = attached.client;
-    const onFrame = (screen: Screen): void => this.post({ type: "frame", pixels: screen.pixels, symbols: screen.symbols });
+    const onFrame = (screen: Screen): void => this.post({ type: "frame", pixels: screen.pixels, shade: screen.shade, symbols: screen.symbols });
     const model = appearance(client.info);
     const onStopped = (stop: Stopped): void => this.post({ type: "state", attached: true, title: attached.label, running: false, model, speed: client.currentSpeed, message: stopText(stop) });
     const onContinued = (): void => this.post({ type: "state", attached: true, title: attached.label, running: true, model, speed: client.currentSpeed });

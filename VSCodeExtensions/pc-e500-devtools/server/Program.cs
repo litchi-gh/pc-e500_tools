@@ -36,6 +36,7 @@ internal static class Program
     // Screen updates go out at most 60 times a second, and only when something changed.
     static byte[] lastPixels = [];
     static int[] lastSymbols = [];
+    static byte[]? lastShade;
     static readonly Stopwatch frameClock = Stopwatch.StartNew();
     static bool framesOn = true;
     // S before a CALL that is stepped over, and a "call" not yet gone on from.
@@ -202,12 +203,22 @@ internal static class Program
         if (!force && frameClock.ElapsedMilliseconds < 16) return;
         var pixels = m.Pixels();
         var symbols = m.Symbols();
-        if (!force && pixels.AsSpan().SequenceEqual(lastPixels) && symbols.AsSpan().SequenceEqual(lastSymbols)) return;
-        lastPixels = pixels; lastSymbols = symbols; frameClock.Restart();
-        Send(new JsonObject { ["event"] = "frame", ["body"] = Screen(m, pixels, false) });
+        var shade = Grey(m.Shade(), pixels);
+        if (!force && pixels.AsSpan().SequenceEqual(lastPixels) && symbols.AsSpan().SequenceEqual(lastSymbols)
+            && (shade == null ? lastShade == null : lastShade != null && shade.AsSpan().SequenceEqual(lastShade))) return;
+        lastPixels = pixels; lastSymbols = symbols; lastShade = shade; frameClock.Restart();
+        Send(new JsonObject { ["event"] = "frame", ["body"] = Screen(m, pixels, false, shade) });
     }
 
-    static JsonObject Screen(Machine m, byte[] pixels, bool text)
+    /// <summary>The shade when some dot is between on and off (a grey, or a dot that just turned), else null.</summary>
+    static byte[]? Grey(byte[]? shade, byte[] pixels)
+    {
+        if (shade == null) return null;
+        for (int i = 0; i < shade.Length; i++) if (shade[i] != (pixels[i] != 0 ? 255 : 0)) return shade;
+        return null;
+    }
+
+    static JsonObject Screen(Machine m, byte[] pixels, bool text, byte[]? shade = null)
     {
         // 240 x 32 dots, eight to a byte, row by row (bit 7 is the leftmost dot).
         var packed = new byte[pixels.Length / 8];
@@ -217,6 +228,8 @@ internal static class Program
             ["pixels"] = Convert.ToBase64String(packed),
             ["symbols"] = new JsonArray([.. m.Symbols().Select(x => (JsonNode)x)])
         };
+        // How dark each dot looks (0 to 255, a byte a dot), only when it is not just on or off.
+        if (shade != null) body["shade"] = Convert.ToBase64String(shade);
         if (text) body["text"] = m.ScreenText(pixels);
         return body;
     }
@@ -295,7 +308,7 @@ internal static class Program
                 machine?.Dispose(); machine = null;
                 var m = new Machine(Str(args, "rom"), Int(args, "ram", 32), Int(args, "card", 0));
                 machine = m;
-                lastPixels = []; lastSymbols = [];
+                lastPixels = []; lastSymbols = []; lastShade = null;
                 return Info(m);
             }
             case "info": return Info(M);
@@ -306,6 +319,7 @@ internal static class Program
                 M.ReleaseKeys();
                 Native.e500_reset(M.Handle, Bool(args, "clear", false) ? 1 : 0);
                 Native.e500_debug_clear_frames(M.Handle);
+                M.Shade();    // the time before the reset is not this screen's
                 clock.Restart(); clockCycles = 0;
                 SendFrame(M, true);
                 return null;
@@ -404,7 +418,7 @@ internal static class Program
             case "tap": M.Tap(Str(args, "name")); return null;
             case "type": return new JsonObject { ["skipped"] = M.Type(Str(args, "text")) };
             case "releaseKeys": M.ReleaseKeys(); return null;
-            case "screen": return Screen(M, M.Pixels(), true);
+            case "screen": { var pixels = M.Pixels(); return Screen(M, pixels, true, Grey(M.Shade(), pixels)); }
             case "audio":
             {
                 // ブザーの音（48 kHz、モノラル、16 ビット）を、前に取り出してからの分だけ返す。核は 1 秒分までためる。

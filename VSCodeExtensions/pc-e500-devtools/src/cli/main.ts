@@ -333,7 +333,7 @@ async function runCommand(a: Arguments): Promise<number> {
     }
     const screen = await client.screen(), mode = await client.mode(), registers = await client.registers();
     const bits = Buffer.from(screen.pixels, "base64");
-    if (png) fs.writeFileSync(png, lcdPng(bits));
+    if (png) fs.writeFileSync(png, lcdPng(bits, 4, screen.shade ? Buffer.from(screen.shade, "base64") : undefined));
     const memory: Record<string, string> = {};
     for (const m of a.options.get("memory") ?? []) {
       const [where, length] = m.split(":");
