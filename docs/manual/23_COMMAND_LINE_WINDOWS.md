@@ -147,7 +147,7 @@ e500 check
 エミュレータと ROM を探し、実際に一度起動して、使えるかどうかを調べます。何も変えません。
 
 ```text
-server: C:\Users\名前\.vscode\extensions\litchi-gh.pc-e500-devtools-0.3.0\out\server\e500dbg.exe
+server: C:\Users\名前\.vscode\extensions\litchi-gh.pc-e500-devtools-0.3.1\out\server\e500dbg.exe
 emulator: C:\PockeCom\Emulator
 core: C:\PockeCom\Emulator\bin\e500core.dll
 rom: C:\PockeCom\Emulator\rom\PC-E500(7.2).ROM
@@ -474,7 +474,7 @@ Claude Code と Codex は、どのフォルダでも、このスキルを使い�
 
 ### 1 つのフォルダに置く
 
-AI に渡すスキルを自分のフォルダに置きます。VS Code では、エクスプローラーでフォルダを右クリックして「AI 用のスキルを置く」を選んでも同じです。
+AI に渡すスキルを自分のフォルダに置きます。VS Code では、エクスプローラーでフォルダを右クリックして「PC-E500」→「AI 用のスキルを置く」を選んでも同じです。
 
 ```powershell
 cd C:\MyGame
