@@ -2,7 +2,7 @@
   "name": "pc-e500-devtools",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "litchi-gh",
   "license": "MIT",
   "repository": {
@@ -342,6 +342,12 @@
         "url": "./schemas/e500test.schema.json"
       }
     ],
+    "submenus": [
+      {
+        "id": "pcE500.explorer",
+        "label": "PC-E500"
+      }
+    ],
     "menus": {
       "commandPalette": [
         {
@@ -388,24 +394,27 @@
           "group": "file"
         }
       ],
-      "explorer/context": [
+      "pcE500.explorer": [
         {
           "command": "pcE500.newProgram",
-          "group": "navigation@19",
-          "when": "resourceScheme == file && explorerResourceIsFolder"
+          "group": "1_create@1"
         },
         {
           "command": "pcE500.newPicture",
-          "group": "navigation@19",
-          "when": "resourceScheme == file && explorerResourceIsFolder"
+          "group": "1_create@2"
         },
         {
           "command": "pcE500.copyIncludes",
-          "group": "navigation@19",
-          "when": "resourceScheme == file && explorerResourceIsFolder"
+          "group": "2_place@1"
         },
         {
           "command": "pcE500.placeSkill",
+          "group": "2_place@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "pcE500.explorer",
           "group": "navigation@19",
           "when": "resourceScheme == file && explorerResourceIsFolder"
         },
