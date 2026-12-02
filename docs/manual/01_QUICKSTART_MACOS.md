@@ -52,7 +52,7 @@ e500 check
 ```
 
 ```text
-server: /Users/名前/.vscode/extensions/litchi-gh.pc-e500-devtools-0.3.0/out/server/e500dbg.dll
+server: /Users/名前/.vscode/extensions/litchi-gh.pc-e500-devtools-0.3.1/out/server/e500dbg.dll
 emulator: /Users/名前/pockecom/Emulator
 core: /Users/名前/pockecom/Emulator/libe500core.dylib
 rom: /Users/名前/pockecom/Emulator/rom/PC-E500(7.2).ROM
@@ -82,7 +82,7 @@ started: ROM Ver.7.2, 32 KB, 223 ms
 
    1 行目でフォルダを作り、2 行目でそのフォルダを VS Code で開きます。「このフォルダーの作成者を信頼しますか」と聞かれたら「はい」を押します。
 
-2. エクスプローラー（左のファイルの一覧）の空いた所を右クリックし、「新しいプログラムを作成」を選びます。
+2. エクスプローラー（左のファイルの一覧）の空いた所を右クリックし、「PC-E500」→「新しいプログラムを作成」を選びます。
 3. テンプレートの一覧から「キャラクタを動かすゲーム」を選びます。
 4. 名前に `mygame` と入れて `return` を押します。
 
