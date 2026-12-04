@@ -28,15 +28,15 @@ e500asm 入力.asm [オプション]
 **Windows（PowerShell）**
 
 ```powershell
-.\Assembler\e500asm.cmd Assembler\examples\sum.asm
-.\Assembler\e500asm.cmd prog.asm -o prog.bin -l prog.lst -s prog.sym
+e500asm Assembler\examples\sum.asm
+e500asm prog.asm -o prog.bin -l prog.lst -s prog.sym
 ```
 
 **Linux、macOS**
 
 ```sh
-Assembler/app/e500asm Assembler/examples/sum.asm
-Assembler/app/e500asm prog.asm -o prog.bin -l prog.lst -s prog.sym
+e500asm Assembler/examples/sum.asm
+e500asm prog.asm -o prog.bin -l prog.lst -s prog.sym
 ```
 
 | コマンド | 何をするか |

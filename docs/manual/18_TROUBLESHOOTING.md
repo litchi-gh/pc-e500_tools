@@ -115,7 +115,7 @@ Windows で起きることです。
 
 | 症状 | 対処 |
 |---|---|
-| `e500asm.cmd` が「見つかりません」 | `Assembler\app\` に `e500asm.exe` を置く（[手順](02_INSTALL_WINDOWS.md#3-exe-を置く)） |
+| `e500asm` が「見つかりません」（PowerShell） | `e500asm.exe` を置いたフォルダを PATH に足し、ターミナルを開き直す（[手順](02_INSTALL_WINDOWS.md#28-アセンブラを単体で入れる必要な人だけ)） |
 | PowerShell で `fc` が別のコマンドになる | `fc.exe` と書く |
 
 ## 18.6 Linux

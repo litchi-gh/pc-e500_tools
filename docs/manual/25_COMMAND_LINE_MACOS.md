@@ -377,16 +377,16 @@ e500 test ~/pockecom/pc-e500_tools/Samples
 
 ### e500asm、e500dasm を使う
 
-[ソースから作った](02_INSTALL_MACOS.md#25-e500asme500dasm-を作る) `e500asm` と `e500dasm` でも、同じことができます。こちらは Node.js が要りません。
+[2.5 で入れた](02_INSTALL_MACOS.md#25-アセンブラを単体で入れる必要な人だけ) `e500asm` と `e500dasm` でも、同じことができます。こちらは Node.js が要りません。
 
 ```sh
-e500asm mygame.asm -o mygame_raw.bin -I ~/pockecom/pc-e500_tools/VSCodeExtensions/pc-e500-devtools/inc
+e500asm mygame.asm -o mygame_raw.bin -I ~/pockecom/devtools/extension/inc
 e500dasm mygame_raw.bin -f raw --org BE000 -o raw_dis.asm
 ```
 
 | コマンド | 何をするか |
 |---|---|
-| 1 行目 | ソースを機械語にする。`-I フォルダ` は、`iocs.inc` などの INCLUDE ファイルがある場所（`e500` は自分で見つけるが、`e500asm` には教える） |
+| 1 行目 | ソースを機械語にする。`-I フォルダ` は、`iocs.inc` などの INCLUDE ファイルがある場所（`install.sh` が入れたもの。リポジトリなら `VSCodeExtensions/pc-e500-devtools/inc`。`e500` は自分で見つけるが、`e500asm` には教える） |
 | 2 行目 | 機械語を ASM に戻す。`-f raw` は「ヘッダーのない機械語」という意味 |
 
 ## 25.6 まとめて自動で行う
