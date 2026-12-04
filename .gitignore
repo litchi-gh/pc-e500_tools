@@ -34,3 +34,6 @@ node_modules/
 /DisAssembler/app/*/
 
 # VSIX は GitHub Releases で配布する
+
+# Releases に付ける e500asm、e500dasm のアーカイブ（dist.cmd が作る）
+/dist/

@@ -118,20 +118,20 @@ CPU の中にある、計算用の小さな入れ物が**レジスタ**です。
 
 ```powershell
 cd Samples\Assembler\Tutorial
-..\..\..\Assembler\e500asm.cmd 03_add.asm -o add.bin -l add.lst -s add.sym
+e500asm 03_add.asm -o add.bin -l add.lst -s add.sym
 ```
 
 **Linux、macOS**
 
 ```sh
 cd Samples/Assembler/Tutorial
-../../../Assembler/app/e500asm 03_add.asm -o add.bin -l add.lst -s add.sym
+e500asm 03_add.asm -o add.bin -l add.lst -s add.sym
 ```
 
 | 部分 | 意味 |
 |---|---|
 | `cd …Tutorial` | 例題のフォルダへ移る |
-| `..` | 1 つ上のフォルダ。3 つ上がるとリポジトリのフォルダに戻るので、そこから `Assembler` の中の `e500asm` を呼んでいる |
+| `e500asm` | アセンブラ。[インストール](02_INSTALL.md)の手順で PATH に入れたもの |
 | `03_add.asm` | アセンブルするソース |
 | `-o add.bin` | 機械語の出力先 |
 | `-l add.lst` | リストも作る |

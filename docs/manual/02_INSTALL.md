@@ -36,7 +36,7 @@
 | .NET SDK | 10 | `e500asm`、`e500dasm`、拡張機能をソースから作る |
 | PC-E500 エミュレータ | デバッグ用の関数があるもの | エミュレータで動かす |
 
-配布している `e500asm.exe`、`e500dasm.exe`、`E500Disassembler.exe`（Windows）は、これだけで動きます。.NET も Node.js も要りません。
+配布している `e500asm`、`e500dasm`（Windows、Linux、macOS）と `E500Disassembler`（Windows）は、これだけで動きます。.NET も Node.js も Git も要りません。[Releases](https://github.com/litchi-gh/pc-e500_tools/releases/latest) に、OS ごとに `pc-e500-cmdtools-<OS>` という名前で置いてあります。
 
 ### PC の性能
 
@@ -87,7 +87,7 @@ OS によって使えるものが違います。
 | VS Code 拡張の実行、デバッグ、テスト（`F5` など） | ○ | − | − |
 | コマンド `e500` の `asm` `dis` `lint` `bin` `help` `new` `skill` | ○ | ○ | ○ |
 | コマンド `e500` の `run` `test` | ○ | ○ | ○ |
-| `e500asm`、`e500dasm` | ○（EXE を配布） | ○（ソースから作る） | ○（ソースから作る） |
+| `e500asm`、`e500dasm` | ○ | ○（x64、arm64） | ○（Apple シリコン、Intel） |
 | `E500Disassembler`（画面） | ○ | − | − |
 
 ### 入れるものの正体
@@ -99,7 +99,7 @@ OS によって使えるものが違います。
 | .NET 10 **ランタイム** | .NET のプログラムを**動かす**部品 | エミュレータを操作する `e500dbg` を動かす |
 | .NET 10 **SDK** | .NET のプログラムを**作る**道具。ランタイムも入っている | `e500asm`、`e500dasm` をソースから作る |
 | Node.js（20.12 以降） | JavaScript を動かすプログラム | コマンド `e500` を動かす（Windows で VS Code があれば、なくてもよい） |
-| Git | ソースを取ってきて、変更を管理するプログラム | リポジトリを PC にコピーする |
+| Git | ソースを取ってきて、変更を管理するプログラム | ソースから作るとき、サンプルを使うときに、リポジトリを PC にコピーする |
 | エミュレータ | PC の中で PC-E500 を動かすプログラム | 実機なしで試す |
 | ROM | 本体から吸い出したデータ | エミュレータを動かす（[2.4](#24-rom-について)） |
 
