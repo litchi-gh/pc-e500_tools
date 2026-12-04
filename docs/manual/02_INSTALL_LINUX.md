@@ -4,6 +4,8 @@
 
 Windows の人は[こちら](02_INSTALL_WINDOWS.md)、macOS の人は[こちら](02_INSTALL_MACOS.md)を読んでください。何を入れればよいか分からないときは、[2.2 何を入れるか](02_INSTALL.md#22-何を入れるか)の表で選べます。入れた後の使い方は [24 章](24_COMMAND_LINE_LINUX.md)にあります。
 
+アセンブラと逆アセンブラは、[2.2](#22-必要なものを入れる) で入れるコマンド `e500` に入っています（`e500 asm`、`e500 dis`）。VS Code の拡張機能を入れたときも同じです。[2.5](#25-アセンブラを単体で入れる必要な人だけ) の `e500asm` は、`e500` を使わない人だけが入れます。
+
 [目次へ戻る](README.md)
 
 | 節 | 内容 |
@@ -12,7 +14,7 @@ Windows の人は[こちら](02_INSTALL_WINDOWS.md)、macOS の人は[こちら]
 | [2.2](#22-必要なものを入れる) | 1 行でまとめて入れる |
 | [2.3](#23-拡張機能コマンド-e500を入れる) | VS Code の拡張機能 |
 | [2.4](#24-エミュレータと-rom-を置く) | ROM を置く |
-| [2.5](#25-e500asme500dasm-を作る) | ソースから作るツール |
+| [2.5](#25-アセンブラを単体で入れる必要な人だけ) | アセンブラを単体で入れる（`e500` を使わない人だけ） |
 | [2.6](#26-更新とアンインストール) | 新しくする、消す |
 | [2.7](#27-確かめる順番) | うまく動かないときの順番 |
 
@@ -114,64 +116,36 @@ cp ~/'PC-E500(7.2).ROM' ~/pockecom/Emulator/rom/
 
 エミュレータを `.deb` で入れることもできます。[Releases](https://github.com/litchi-gh/pc-e500_emulator_pockecom/releases) の `pc-e500-emulator_<バージョン>_amd64.deb` を `sudo apt install ./ファイル名` で入れると `/opt/pc-e500` に入り、ROM は `~/.local/share/PockeComE500/rom` に置きます。このときは `--no-emulator` を付けて `install.sh` を実行します（.NET 10 ランタイムは `sudo apt install dotnet-runtime-10.0` で入れます）。`e500` は `/opt/pc-e500` を自分で見つけます。
 
-## 2.5 e500asm、e500dasm を作る
+## 2.5 アセンブラを単体で入れる（必要な人だけ）
 
-`e500` があれば、アセンブルと逆アセンブルはできます。Node.js なしで使いたいときに作ります。
+**`e500` を使わずに、コマンドだけでアセンブラ（`e500asm`）と逆アセンブラ（`e500dasm`）を使う人だけ行います。2.2 で入れた `e500` にはどちらも入っている（`e500 asm`、`e500 dis`）ので、`e500` を使う人には要りません。**
 
-### 1. 道具を入れる
+端末に 1 行ずつ打ちます。.NET などは要りません。ARM の PC では `linux-x64` を `linux-arm64` に替えます。
+
+```sh
+mkdir -p ~/pockecom/cmdtools ~/.local/bin
+cd ~/pockecom/cmdtools
+wget https://github.com/litchi-gh/pc-e500_tools/releases/latest/download/pc-e500-cmdtools-linux-x64.tar.gz
+tar -xzf pc-e500-cmdtools-linux-x64.tar.gz
+ln -sf ~/pockecom/cmdtools/e500asm ~/pockecom/cmdtools/e500dasm ~/.local/bin/
+```
+
+最後の行で、どのフォルダからでも打てるように `~/.local/bin` にリンクを置きます。ログインし直して `e500asm --version` と打ち、`e500asm 0.4.0 (SC62015)` のように出れば入っています。
+
+### ソースから作る
+
+ソースを直したときだけ行います。`git` と .NET 10 SDK が要ります。
 
 ```sh
 sudo apt install -y git dotnet-sdk-10.0
-```
-
-| 入れるもの | 何に使うか |
-|---|---|
-| `git` | リポジトリを取ってくる |
-| `dotnet-sdk-10.0` | `e500asm`、`e500dasm` を作る（ランタイムも入る） |
-
-### 2. リポジトリを取ってきて作る
-
-```sh
-mkdir -p ~/pockecom
 cd ~/pockecom
 git clone https://github.com/litchi-gh/pc-e500_tools.git
 cd pc-e500_tools
-sh Assembler/build.sh
-sh DisAssembler/build.sh
+sh Assembler/build.sh && sh DisAssembler/build.sh
+cp Assembler/app/e500asm DisAssembler/app/e500dasm ~/pockecom/cmdtools/
 ```
 
-| コマンド | 何をするか | できるもの |
-|---|---|---|
-| `git clone アドレス` | リポジトリを丸ごとコピーする。`pc-e500_tools` フォルダができる（最初の 1 回だけ） | − |
-| `cd pc-e500_tools` | その中に入る | − |
-| `sh Assembler/build.sh` | 自動テストを動かし、通れば 1 つの実行ファイルを作る。CPU の種類（x64、arm64）は自分で調べる | `Assembler/app/e500asm` |
-| `sh DisAssembler/build.sh` | 同じ。画面の `E500Disassembler` は Windows 専用なので作らない | `DisAssembler/app/e500dasm` |
-
-テストが通ると `PASS: 430 checks` のように出ます（数はバージョンによって変わります）。`e500asm` と `e500dasm` は .NET を中に持っているので、できたファイルは .NET のない同じ種類の PC にコピーしても動きます。
-
-### 3. 動くか確かめる
-
-```sh
-Assembler/app/e500asm --version
-DisAssembler/app/e500dasm --version
-```
-
-それぞれのバージョンを表示するコマンドです。`e500asm 0.4.0 (SC62015)`、`e500dasm 0.3.0 (SC62015)` のように出れば使えます。
-
-### 4. どこからでも使えるようにする
-
-```sh
-mkdir -p ~/.local/bin
-ln -sf ~/pockecom/pc-e500_tools/Assembler/app/e500asm ~/.local/bin/e500asm
-ln -sf ~/pockecom/pc-e500_tools/DisAssembler/app/e500dasm ~/.local/bin/e500dasm
-```
-
-| コマンド | 何をするか |
-|---|---|
-| `mkdir -p ~/.local/bin` | 自分用のコマンドを置くフォルダを作る。Ubuntu では、次にログインしたときから PATH（コマンドを探すフォルダの一覧）に入る |
-| `ln -sf 元 先` | 元のファイルを指す「リンク」を置く。作り直しても、リンクはそのままで新しいものが動く。`-f` は前のリンクがあれば置き換える |
-
-一度ログインし直して、`e500asm --version` と打って確かめます。
+`build.sh` はテストを動かし、通れば実行ファイルを作ります。最後の行で、上の置き場所にコピーします。
 
 ## 2.6 更新とアンインストール
 
@@ -190,15 +164,9 @@ Marketplace に出る前の VSIX（名前が `pokecom-tools.pc-e500-devtools`）
 
 以前の「Pocket BASIC / ASM Linter」を使っていた場合は、アンインストールしてください。設定（`pocketBasic.*`、`pocketAsm.*`、`pocketE500.*`）は、新しい拡張機能が最初に動いたときに `pcE500.*` へコピーします。`launch.json` の `"type": "pocket-e500"` は自分で `"pc-e500"` に書き換えます。
 
-### コマンドのツール
+### アセンブラ（単体）
 
-```sh
-cd ~/pockecom/pc-e500_tools
-git pull
-sh Assembler/build.sh && sh DisAssembler/build.sh
-```
-
-`git pull` は GitHub にある新しい変更を取ってきて、手元に反映します。`&&` は「前が成功したら次を実行する」という意味で、途中で失敗したらそこで止まります。`e500` とエミュレータは [2.2](#22-必要なものを入れる) の 1 行をもう一度実行すると新しくなります。
+新しくするときは、[2.5](#25-アセンブラを単体で入れる必要な人だけ) をもう一度行います。ソースから作った人は、`git pull` してから [ソースから作る](#ソースから作る) をやり直します。`e500` とエミュレータは [2.2](#22-必要なものを入れる) の 1 行をもう一度実行すると新しくなります。
 
 消すときは、`~/pockecom` と `~/.local/bin/e500`、`~/.local/bin/e500asm`、`~/.local/bin/e500dasm` を消し、`~/.bashrc` に足した行を消します。**`~/pockecom/Emulator/rom` の ROM は、先に別の場所へ移してください。**
 

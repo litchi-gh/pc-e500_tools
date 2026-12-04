@@ -25,10 +25,10 @@
 
 ## 15.3 画面で使う
 
-Windows 専用です。エクスプローラーで `DisAssembler\E500Disassembler.cmd` をダブルクリックするか、PowerShell で次を打ちます。ウィンドウを開くだけのコマンドです。
+Windows 専用です。エクスプローラーで `E500Disassembler.exe`（[2.8](02_INSTALL_WINDOWS.md#28-アセンブラを単体で入れる必要な人だけ) で置いた `C:\PockeCom\cmdtools` の中）をダブルクリックするか、PowerShell で次を打ちます。ウィンドウを開くだけのコマンドです。
 
 ```powershell
-.\DisAssembler\E500Disassembler.cmd
+E500Disassembler
 ```
 
 ![E500Disassembler](../images/manual/g_gui.png)
@@ -51,20 +51,20 @@ Windows 専用です。エクスプローラーで `DisAssembler\E500Disassemble
 e500dasm 入力 --format raw|ce140f [オプション]
 ```
 
-リポジトリのフォルダ（`pc-e500_tools`）で打つときの例です。
+読みたいファイルのあるフォルダで打つときの例です。
 
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd CODE.BIN --format ce140f -o code.asm
-.\DisAssembler\e500dasm.cmd prog.bin --format raw --org BEC00 -o prog_dis.asm
+e500dasm CODE.BIN --format ce140f -o code.asm
+e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm CODE.BIN --format ce140f -o code.asm
-DisAssembler/app/e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
+e500dasm CODE.BIN --format ce140f -o code.asm
+e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
 ```
 
 | コマンド | 何をするか |
@@ -138,16 +138,16 @@ VS Code で開けば、色分け、定義へ移動、命令の説明が使えま
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd PROG.BIN -f ce140f -o prog_dis.asm
-.\Assembler\e500asm.cmd prog_dis.asm -f ce140f -o REBUILT.BIN
+e500dasm PROG.BIN -f ce140f -o prog_dis.asm
+e500asm prog_dis.asm -f ce140f -o REBUILT.BIN
 fc.exe /b PROG.BIN REBUILT.BIN
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm PROG.BIN -f ce140f -o prog_dis.asm
-Assembler/app/e500asm prog_dis.asm -f ce140f -o REBUILT.BIN
+e500dasm PROG.BIN -f ce140f -o prog_dis.asm
+e500asm prog_dis.asm -f ce140f -o REBUILT.BIN
 cmp PROG.BIN REBUILT.BIN
 ```
 
@@ -191,13 +191,13 @@ VS Code でデバッグしているときは、逆アセンブリ ビューで R
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd HELLO.BIN -f ce140f -o hello_dis.asm
+e500dasm HELLO.BIN -f ce140f -o hello_dis.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm HELLO.BIN -f ce140f -o hello_dis.asm
+e500dasm HELLO.BIN -f ce140f -o hello_dis.asm
 ```
 
 `HELLO.BIN` を読んで、`hello_dis.asm` を作ります。
@@ -273,13 +273,13 @@ msg_end:
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd PC-E500.ROM -f raw --org C0000 -o rom.asm
+e500dasm PC-E500.ROM -f raw --org C0000 -o rom.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm PC-E500.ROM -f raw --org C0000 -o rom.asm
+e500dasm PC-E500.ROM -f raw --org C0000 -o rom.asm
 ```
 
 `PC-E500.ROM` を「ヘッダーのない、`C0000h` から始まる機械語」として読み、`rom.asm` を作ります。
