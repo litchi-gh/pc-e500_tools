@@ -44,18 +44,18 @@ SHARP ポケットコンピュータ PC-E500 シリーズ（PC-E500 / PC-E500S /
 |---|---|---|---|
 | **VS Code 拡張**「PC-E500 開発ツール」 | 書く、間違いを見つける、絵を描く、実機用の BIN を作る。Windows では `F5` で、エミュレータで動かしてデバッグする | [Windows](docs/manual/02_INSTALL_WINDOWS.md#24-拡張機能を入れる)、[Linux](docs/manual/02_INSTALL_LINUX.md#23-拡張機能コマンド-e500を入れる)、[macOS](docs/manual/02_INSTALL_MACOS.md#23-拡張機能コマンド-e500を入れる) | [クイックスタート](docs/manual/01_QUICKSTART.md) |
 | **コマンド `e500`**（拡張に入っている） | 拡張の機能をコマンドで使う。アセンブル、逆アセンブル、実行、テスト、実機用の BIN と BAS の作成。AI に書かせるときもこれを使う | 拡張と同じ（Linux、macOS は [`install.sh`](install.sh) の 1 行で、Node.js なども入る）。AI に使わせるだけなら、Node.js があれば `npx -y pc-e500-tools@latest setup` の 1 行 | [Windows](docs/manual/23_COMMAND_LINE_WINDOWS.md)、[Linux](docs/manual/24_COMMAND_LINE_LINUX.md)、[macOS](docs/manual/25_COMMAND_LINE_MACOS.md) |
-| **アセンブラ** `e500asm` | ASM のソースを機械語にする。VS Code も Node.js も要らない | [Windows](docs/manual/02_INSTALL_WINDOWS.md#28-コマンドのツールを入れる)、[Linux](docs/manual/02_INSTALL_LINUX.md#25-e500asme500dasm-を作る)、[macOS](docs/manual/02_INSTALL_MACOS.md#25-e500asme500dasm-を作る) | [アセンブラの文法](docs/manual/04_ASSEMBLER_REFERENCE.md) |
+| **アセンブラ** `e500asm` | ASM のソースを機械語にする。VS Code も Node.js も .NET も要らない（[Releases](https://github.com/litchi-gh/pc-e500_tools/releases/latest) の `pc-e500-cmdtools-<OS>` を展開するだけ） | [Windows](docs/manual/02_INSTALL_WINDOWS.md#28-アセンブラを単体で入れる必要な人だけ)、[Linux](docs/manual/02_INSTALL_LINUX.md#25-アセンブラを単体で入れる必要な人だけ)、[macOS](docs/manual/02_INSTALL_MACOS.md#25-アセンブラを単体で入れる必要な人だけ) | [アセンブラの文法](docs/manual/04_ASSEMBLER_REFERENCE.md) |
 | **逆アセンブラ** `e500dasm` | 機械語を ASM に戻す。VS Code も Node.js も要らない。Windows には画面の `E500Disassembler` もある | アセンブラと同じ | [逆アセンブラ](docs/manual/15_DISASSEMBLER.md) |
 
 エミュレータで動かすときは、[PC-E500 エミュレータ](https://github.com/litchi-gh/pc-e500_emulator_pockecom)（別のリポジトリ）と、自分の本体から吸い出した ROM も要ります。
 
-リポジトリを Git で取ってくるところから使えるようになるまでの手順は、OS ごとのインストールの章に、1 行ずつの説明付きで書いてあります。
+使えるようになるまでの手順は、OS ごとのインストールの章に、1 行ずつの説明付きで書いてあります。
 
 | OS | インストール | 最初の 1 本 |
 |---|---|---|
-| Windows | [インストール](docs/manual/02_INSTALL_WINDOWS.md)（Git で取るのは [2.8](docs/manual/02_INSTALL_WINDOWS.md#28-コマンドのツールを入れる)） | [クイックスタート](docs/manual/01_QUICKSTART_WINDOWS.md) |
-| Linux | [インストール](docs/manual/02_INSTALL_LINUX.md)（Git で取るのは [2.5](docs/manual/02_INSTALL_LINUX.md#25-e500asme500dasm-を作る)） | [クイックスタート](docs/manual/01_QUICKSTART_LINUX.md) |
-| macOS | [インストール](docs/manual/02_INSTALL_MACOS.md)（Git で取るのは [2.5](docs/manual/02_INSTALL_MACOS.md#25-e500asme500dasm-を作る)） | [クイックスタート](docs/manual/01_QUICKSTART_MACOS.md) |
+| Windows | [インストール](docs/manual/02_INSTALL_WINDOWS.md)（`e500asm`、`e500dasm` は [2.8](docs/manual/02_INSTALL_WINDOWS.md#28-アセンブラを単体で入れる必要な人だけ)） | [クイックスタート](docs/manual/01_QUICKSTART_WINDOWS.md) |
+| Linux | [インストール](docs/manual/02_INSTALL_LINUX.md)（`e500asm`、`e500dasm` は [2.5](docs/manual/02_INSTALL_LINUX.md#25-アセンブラを単体で入れる必要な人だけ)） | [クイックスタート](docs/manual/01_QUICKSTART_LINUX.md) |
+| macOS | [インストール](docs/manual/02_INSTALL_MACOS.md)（`e500asm`、`e500dasm` は [2.5](docs/manual/02_INSTALL_MACOS.md#25-アセンブラを単体で入れる必要な人だけ)） | [クイックスタート](docs/manual/01_QUICKSTART_MACOS.md) |
 
 作ったプログラムを実機で動かす手順は、[実機へ送る](docs/manual/14_TRANSFER.md)にあります。
 
@@ -102,9 +102,9 @@ ROM の解析と一次資料からまとめた、全 30 章の本です。[目�
 
 PC の性能やディスクの大きさは[インストールの「動作環境」](docs/manual/02_INSTALL.md#21-動作環境)にあります。
 
-- ビルド済みの実行ファイル（`e500asm.exe`, `e500dasm.exe`, `E500Disassembler.exe`）は Windows x64 用で、追加ランタイムは不要です。
-- .NET 製の 3 つの EXE（`e500asm.exe`, `e500dasm.exe`, `E500Disassembler.exe`）は自己完結型で 1 ファイル 70〜120 MB あり GitHub の上限を超えるため、リポジトリには含めていません。[Releases](https://github.com/litchi-gh/pc-e500_tools/releases) からダウンロードして `Assembler/app/`、`DisAssembler/app/` に置くか、各フォルダの `build.cmd` でビルドしてください（`app/` に生成されます）。VS Code 拡張は Visual Studio Marketplace と Open VSX にあり（`litchi-gh.pc-e500-devtools`）、VSIX も Releases から取得できます。
-- ソースからビルドする手順は OS ごとに、[Windows](docs/manual/02_INSTALL_WINDOWS.md#29-ソースから作る必要な人だけ)、[Linux](docs/manual/02_INSTALL_LINUX.md#25-e500asme500dasm-を作る)、[macOS](docs/manual/02_INSTALL_MACOS.md#25-e500asme500dasm-を作る) にあります。
+- ビルド済みの実行ファイルは [Releases](https://github.com/litchi-gh/pc-e500_tools/releases/latest) に、OS ごとに 1 つのファイルにまとめて置いてあります（`pc-e500-cmdtools-win-x64.zip`、`-linux-x64.tar.gz`、`-linux-arm64.tar.gz`、`-osx-arm64.tar.gz`、`-osx-x64.tar.gz`）。中身は `e500asm`、`e500dasm`（Windows は `E500Disassembler.exe` も）と LICENSE で、追加ランタイムは不要です。
+- .NET 製の 3 つの EXE（`e500asm.exe`, `e500dasm.exe`, `E500Disassembler.exe`）は自己完結型で 1 ファイル 70〜120 MB あり GitHub の上限を超えるため、リポジトリには含めていません。上の Releases から取るか、各フォルダの `build.cmd`（Linux、macOS は `build.sh`）でビルドしてください（`app/` に生成されます）。配布用のファイルは、Windows で `dist.cmd` を実行すると `dist/` にできます。VS Code 拡張は Visual Studio Marketplace と Open VSX にあり（`litchi-gh.pc-e500-devtools`）、VSIX も Releases から取得できます。
+- ソースからビルドする手順は OS ごとに、[Windows](docs/manual/02_INSTALL_WINDOWS.md#29-ソースから作る必要な人だけ)、[Linux](docs/manual/02_INSTALL_LINUX.md#ソースから作る)、[macOS](docs/manual/02_INSTALL_MACOS.md#ソースから作る) にあります。
 
   | 作るもの | Windows | Linux | macOS |
   |---|---|---|---|

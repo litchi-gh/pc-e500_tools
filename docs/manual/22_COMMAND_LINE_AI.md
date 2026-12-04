@@ -2,6 +2,8 @@
 
 この章は VS Code 拡張の機能をコマンドで使う `e500` と、Claude Code や Codex などの AI アシスタントに PC-E500 のプログラムを書かせる方法の説明です。`e500` は普通のコマンドなので、人がターミナルで打っても、バッチから呼んでも、AI が呼んでも、同じように動きます。VS Code を開いている必要はありません。
 
+`e500asm`、`e500dasm` を単体で使うときのオプションは [4 章](04_ASSEMBLER_REFERENCE.md#41-コマンドライン)、[15 章](15_DISASSEMBLER.md#154-コマンドで使う)、OS ごとのコマンドの打ち方は [23 章](23_COMMAND_LINE_WINDOWS.md)〜[25 章](25_COMMAND_LINE_MACOS.md)にあります。
+
 [目次へ戻る](README.md)
 
 この章にはどの OS でも同じこと（それぞれのコマンドが何をするか、オプションの意味）だけを書きます。準備の手順、打ち方、実行例は OS ごとの章に分けました。
@@ -15,6 +17,29 @@
 初めてのときは先に自分の OS の章を読み、オプションを調べたくなったらこの章に戻ってください。
 
 ## 22.1 コマンドの一覧
+
+`e500 --help` の出力です（2026-12-05 に Windows 11 で打ったもの。実験）。
+
+```text
+e500: PC-E500 シリーズのプログラムを、書く、確かめる、動かす
+
+  e500 asm FILE.asm [-o FILE] [-f bin|hex|ce140f] [-l LISTING] [-s SYMBOLS] [--org ADDRESS] [--fill N] [-I FOLDER] [-D NAME=VALUE]
+  e500 dis FILE [-f raw|ce140f] [--org ADDRESS] [-o FILE.asm] [--force] [--no-labels] [--no-addresses] [--no-bytes]
+  e500 lint FILE|FOLDER...
+  e500 test FILE|FOLDER... [--only NAME]
+  e500 run FILE.asm|FILE.bas [--seconds N] [--keys A,B,wait:1] [--type TEXT|--type-file FILE] [--basic LINE|--basic-file FILE] [--png FILE] [--memory ADDRESS:LENGTH|(NAME):LENGTH]
+  e500 bin FILE.asm|FILE.bas [-o FILE] [--force]
+  e500 help WORD...
+  e500 new NAME [FOLDER] [--kind basicapp|basicgame|app|game|screen|text|routine|minimal]
+  e500 skill [FOLDER]
+  e500 setup [--force]
+  e500 guide [TOPIC]
+  e500 check
+
+  結果を JSON で: --json（lint、test、run、bin、help、check）、アセンブリ: --include フォルダ --define 名前=値
+  エミュレータ: --emulator フォルダ --rom ファイルか名前の一部（8.5 など） --ram KB
+  終了コード: 0 成功、1 間違い・テストの失敗、2 使い方・環境
+```
 
 | コマンド | 何をするか | 作るファイル | Windows | Linux | macOS |
 |---|---|---|---|---|---|

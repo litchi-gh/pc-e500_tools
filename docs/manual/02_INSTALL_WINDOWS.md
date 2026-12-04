@@ -4,6 +4,8 @@
 
 Linux の人は[こちら](02_INSTALL_LINUX.md)、macOS の人は[こちら](02_INSTALL_MACOS.md)を読んでください。何を入れればよいか分からないときは、[2.2 何を入れるか](02_INSTALL.md#22-何を入れるか)の表で選べます。入れた後の使い方は [23 章](23_COMMAND_LINE_WINDOWS.md)にあります。
 
+ アセンブラと逆アセンブラは、VS Code の拡張機能に入っています。拡張機能を入れれば、ターミナルでも `e500 asm`、`e500 dis` で使えます（[23.2](23_COMMAND_LINE_WINDOWS.md#232-e500-を使えるようにする)）。[2.8](#28-アセンブラを単体で入れる必要な人だけ) の `e500asm` は、VS Code を使わない人だけが入れます。
+
 [目次へ戻る](README.md)
 
 | 節 | 内容 |
@@ -15,12 +17,12 @@ Linux の人は[こちら](02_INSTALL_LINUX.md)、macOS の人は[こちら](02_
 | [2.5](#25-エミュレータと-rom-を置く) | エミュレータと ROM |
 | [2.6](#26-環境の確認) | そろったかどうかを調べる |
 | [2.7](#27-エミュレータの探し方) | 拡張機能がエミュレータを探す順 |
-| [2.8](#28-コマンドのツールを入れる) | `e500asm`、`e500dasm` |
+| [2.8](#28-アセンブラを単体で入れる必要な人だけ) | アセンブラを単体で入れる（VS Code を使わない人だけ） |
 | [2.9](#29-ソースから作る必要な人だけ) | 自分でビルドする |
 | [2.10](#210-更新とアンインストール) | 新しくする、消す |
 | [2.11](#211-確かめる順番) | うまく動かないときの順番 |
 
-VS Code だけで使う人は 2.2〜2.6、コマンドも使う人は 2.8 まで進めます。
+VS Code で使う人は 2.2〜2.6 で終わりです。2.8 は、VS Code を使わずにアセンブラを単体で使う人だけのものです。
 
 ## 2.1 始める前に
 
@@ -160,7 +162,7 @@ VS Code を開いていたときは、「ウィンドウの再読み込み」を
 
 4. VS Code で `Ctrl+Shift+P` →「PC-E500: 環境を確認」を実行し、「エミュレータのフォルダ」の「フォルダを選択」で、展開したフォルダを選びます。画面の見方は [2.6](#26-環境の確認) にあります。
 
-VS Code だけで使うなら、次の [2.6](#26-環境の確認) で確かめれば準備は終わりです。コマンドでも使うときは、[2.8](#28-コマンドのツールを入れる) へ進みます。
+VS Code だけで使うなら、次の [2.6](#26-環境の確認) で確かめれば準備は終わりです。VS Code を使わずにアセンブラを単体で使う人だけ、[2.8](#28-アセンブラを単体で入れる必要な人だけ) へ進みます。
 
 ## 2.6 環境の確認
 
@@ -217,22 +219,49 @@ ROM の大きさは 256 KB か 384 KB です。内蔵 RAM の大きさは設定 
 
 コマンド `e500` の探し方は [22.3](22_COMMAND_LINE_AI.md#223-エミュレータと-rom-の探し方) にあります。
 
-## 2.8 コマンドのツールを入れる
+## 2.8 アセンブラを単体で入れる（必要な人だけ）
 
-`e500asm`（アセンブラ）と `e500dasm`（逆アセンブラ）を、1 つのフォルダにまとめて置きます。
+**VS Code を使わずに、コマンドだけでアセンブラ（`e500asm`）や逆アセンブラ（`e500dasm`、画面の `E500Disassembler`）を使う人だけ行います。VS Code の拡張機能にはアセンブラも逆アセンブラも入っているので、VS Code で使う人には要りません。**
 
-### 1. Git を入れる
+PowerShell に 1 行ずつ打ちます。.NET などは要りません。
+
+```powershell
+New-Item -ItemType Directory -Force C:\PockeCom\cmdtools
+cd C:\PockeCom\cmdtools
+curl.exe -LO https://github.com/litchi-gh/pc-e500_tools/releases/latest/download/pc-e500-cmdtools-win-x64.zip
+Expand-Archive pc-e500-cmdtools-win-x64.zip -DestinationPath . -Force
+.\e500asm.exe --version
+```
+
+最後の行で `e500asm 0.4.0 (SC62015)` のように出れば入っています。
+
+どのフォルダからでも `e500asm` と打てるようにするには、スタートメニューで「環境変数」と打って「環境変数を編集」を開き、ユーザー環境変数の `Path` に `C:\PockeCom\cmdtools` を足して、PowerShell を開き直します。
+
+## 2.9 ソースから作る（必要な人だけ）
+
+配布の EXE を使うなら要りません。ソースを直したときや、Releases より新しいものを使いたいときに行います。リポジトリのサンプル（`Samples`）を使うときも、2 の手順でリポジトリを取ってきます。
+
+この節のコマンドも、すべて PowerShell に打ちます（コマンドプロンプトでは `Copy-Item` などが動きません）。
+
+### 1. 道具を入れる
 
 ```powershell
 winget install --id Git.Git -e
+winget install --id Microsoft.DotNet.SDK.10 -e
+winget install --id OpenJS.NodeJS.LTS -e
 ```
 
-ソースを取ってくるためのコマンド `git` を入れます。入れた後、ターミナルを開き直して `git --version` と打ち、`git version 2.…` と出れば使えます。Git を使わないときは、[リポジトリのページ](https://github.com/litchi-gh/pc-e500_tools)の「Code」→「Download ZIP」で取って、`C:\PockeCom\pc-e500_tools` に展開してもかまいません。
+| コマンド | 何を入れるか | 何に使うか |
+|---|---|---|
+| 1 行目 | Git | リポジトリを取ってくる |
+| 2 行目 | .NET 10 の SDK | `e500asm`、`e500dasm`、`e500dbg` を作る |
+| 3 行目 | Node.js（`npm` も入る） | VS Code 拡張を作る |
+
+ターミナルを開き直して、`git --version` に `git version 2.…`、`dotnet --list-sdks`（入っている SDK の一覧）に `10.` で始まる行、`node --version` に `v20.12` 以上が出ることを確かめます。
 
 ### 2. リポジトリを PC にコピーする
 
 ```powershell
-New-Item -ItemType Directory -Force C:\PockeCom
 cd C:\PockeCom
 git clone https://github.com/litchi-gh/pc-e500_tools.git
 cd pc-e500_tools
@@ -240,101 +269,25 @@ cd pc-e500_tools
 
 | コマンド | 何をするか |
 |---|---|
-| `New-Item -ItemType Directory -Force C:\PockeCom` | フォルダ `C:\PockeCom` を作る。`-Force` を付けると、既にあってもエラーにならない（中身は消えない） |
-| `cd C:\PockeCom` | 今いるフォルダをそこへ移す |
+| `cd C:\PockeCom` | 今いるフォルダを `C:\PockeCom` へ移す |
 | `git clone アドレス` | GitHub にあるリポジトリを丸ごとコピーする。今いるフォルダの中に `pc-e500_tools` というフォルダができる |
 | `cd pc-e500_tools` | できたフォルダの中に入る。この後のコマンドはここで打つ |
 
-`git clone` は最初の 1 回だけです。新しくするときは [2.10](#210-更新とアンインストール) の `git pull` を使います。
+`git clone` は最初の 1 回だけです。新しくするときは [2.10](#210-更新とアンインストール) の `git pull` を使います。Git を使わないときは、[リポジトリのページ](https://github.com/litchi-gh/pc-e500_tools)の「Code」→「Download ZIP」で取って、`C:\PockeCom\pc-e500_tools` に展開してもかまいません。
 
-### 3. EXE を置く
-
-EXE は大きいのでリポジトリに入っていません。[Releases](https://github.com/litchi-gh/pc-e500_tools/releases) から別に取ります。
-
-| ダウンロードするファイル | 中身 | 置く場所 |
-|---|---|---|
-| `e500asm-<バージョン>-win-x64.zip` | `e500asm.exe` | `Assembler\app\` |
-| `e500dasm-<バージョン>-win-x64.zip` | `e500dasm.exe` | `DisAssembler\app\` |
-| `E500Disassembler-<バージョン>-win-x64.zip` | `E500Disassembler.exe` | `DisAssembler\app\` |
-
-ダウンロードした 3 つの ZIP をまとめて展開します。
+### 3. アセンブラと逆アセンブラを作る
 
 ```powershell
-Expand-Archive -Path "$HOME\Downloads\e500asm-*-win-x64.zip" -DestinationPath Assembler\app -Force
-Expand-Archive -Path "$HOME\Downloads\e500dasm-*-win-x64.zip" -DestinationPath DisAssembler\app -Force
-Expand-Archive -Path "$HOME\Downloads\E500Disassembler-*-win-x64.zip" -DestinationPath DisAssembler\app -Force
-```
-
-1 行ごとに、1 つの ZIP の中身を `app` フォルダに取り出します。`-Force` は前のバージョンの EXE があれば置き換えるという意味です。この 3 つの EXE は .NET を中に持っているので、動かすのに .NET を入れる必要はありません。
-
-### 4. 動くか確かめる
-
-```powershell
-.\Assembler\e500asm.cmd --version
-.\DisAssembler\e500dasm.cmd --version
-```
-
-| コマンド | 何をするか | 正しいとき |
-|---|---|---|
-| `.\Assembler\e500asm.cmd --version` | アセンブラのバージョンを表示する。`e500asm.cmd` は `app\e500asm.exe` を呼び出すだけの短いファイル | `e500asm 0.4.0 (SC62015)` |
-| `.\DisAssembler\e500dasm.cmd --version` | 逆アセンブラのバージョンを表示する | `e500dasm 0.3.0 (SC62015)` |
-
-「指定されたパスが見つかりません」などと出たら、`app` フォルダに EXE があるかを確かめます。
-
-### 5. どこからでも使えるようにする（PATH）
-
-ここまでは `C:\PockeCom\pc-e500_tools` の中でだけ使えます。**PATH** は、Windows がコマンドを探すフォルダの一覧です。ここにフォルダを足すと、どのフォルダにいても `e500asm` だけで動きます。
-
-1. スタートメニューで「環境変数」と打ち、「環境変数を編集」を開きます。
-2. 上の段（ユーザー環境変数）の `Path` を選び、「編集」を押します。
-3. 「新規」を押して、次のうち使うものを 1 行ずつ足します。
-
-   | 足すフォルダ | 使えるようになるコマンド |
-   |---|---|
-   | `C:\PockeCom\pc-e500_tools\Assembler\app` | `e500asm` |
-   | `C:\PockeCom\pc-e500_tools\DisAssembler\app` | `e500dasm`、`E500Disassembler` |
-
-4. 「OK」で閉じ、**ターミナルを開き直します**。開いていたターミナルには反映されません。
-5. 確かめます。
-
-   ```powershell
-   Get-Command e500asm, e500dasm
-   ```
-
-   `Get-Command 名前` はその名前で動くものがどこにあるかを調べるコマンドです。2 つとも表示されれば完了です。
-
-コマンド `e500` の PATH の足し方は [23.2](23_COMMAND_LINE_WINDOWS.md#232-e500-を使えるようにする) にあります。
-
-## 2.9 ソースから作る（必要な人だけ）
-
-配布の EXE を使うなら要りません。ソースを直したときや、Releases より新しいものを使いたいときに行います。
-
-### 1. 道具を入れる
-
-```powershell
-winget install --id Microsoft.DotNet.SDK.10 -e
-winget install --id OpenJS.NodeJS.LTS -e
-```
-
-| コマンド | 何を入れるか | 何に使うか |
-|---|---|---|
-| 1 行目 | .NET 10 の SDK | `e500asm`、`e500dasm`、`e500dbg` を作る |
-| 2 行目 | Node.js（`npm` も入る） | VS Code 拡張を作る |
-
-ターミナルを開き直して、`dotnet --list-sdks`（入っている SDK の一覧）に `10.` で始まる行があること、`node --version` に `v20.12` 以上が出ることを確かめます。
-
-### 2. アセンブラと逆アセンブラを作る
-
-```powershell
-cd C:\PockeCom\pc-e500_tools
 .\Assembler\build.cmd
 .\DisAssembler\build.cmd
+Copy-Item Assembler\app\e500asm.exe, DisAssembler\app\*.exe C:\PockeCom\cmdtools
 ```
 
 | コマンド | 何をするか | できるもの |
 |---|---|---|
 | `.\Assembler\build.cmd` | ①自動テストを全部動かす ②通れば、.NET を中に持った 1 つの EXE を作る | `Assembler\app\e500asm.exe` |
 | `.\DisAssembler\build.cmd` | ①逆アセンブラとアセンブラの自動テスト ②通れば、コマンドと画面の EXE を作る | `DisAssembler\app\e500dasm.exe`、`E500Disassembler.exe` |
+| `Copy-Item …` | できた 3 つの EXE を、[2.8](#28-アセンブラを単体で入れる必要な人だけ) の `C:\PockeCom\cmdtools` にコピーする | − |
 
 最初の 1 回は必要な部品をインターネットから取るので時間がかかります。テストが通ると、次のように出ます（数はバージョンによって変わります）。
 
@@ -344,7 +297,7 @@ PASS: 430 checks
 
 `Tests failed` と出たら、EXE は作られません。前の EXE はそのまま残ります。
 
-### 3. VS Code 拡張を作る
+### 4. VS Code 拡張を作る
 
 ```powershell
 cd C:\PockeCom\pc-e500_tools\VSCodeExtensions\pc-e500-devtools
@@ -379,16 +332,9 @@ Marketplace に出る前の VSIX（名前が `pokecom-tools.pc-e500-devtools`）
 
 以前の「Pocket BASIC / ASM Linter」を使っていた場合は、アンインストールしてください。設定（`pocketBasic.*`、`pocketAsm.*`、`pocketE500.*`）は、新しい拡張機能が最初に動いたときに `pcE500.*` へコピーします。`launch.json` の `"type": "pocket-e500"` は自分で `"pc-e500"` に書き換えます。
 
-### コマンドのツール
+### アセンブラ（単体）
 
-```powershell
-cd C:\PockeCom\pc-e500_tools
-git pull
-```
-
-`git pull` は GitHub にある新しい変更を取ってきて、手元のフォルダに反映するコマンドです。自分で書き換えたファイルと重なるときは、止まって知らせます。その後、新しい EXE を[2.8 の 3](#3-exe-を置く) と同じように置き直します。
-
-消すときは、`C:\PockeCom\pc-e500_tools` フォルダを消し、[2.8 の 5](#5-どこからでも使えるようにするpath) で足した PATH の行を消します。
+新しくするときは、[2.8](#28-アセンブラを単体で入れる必要な人だけ) をもう一度行います。消すときは、`C:\PockeCom\cmdtools` を消して、`Path` から外します。ソースから作った人は、`git pull` してから [2.9](#29-ソースから作る必要な人だけ) の 3 をやり直します。
 
 ## 2.11 確かめる順番
 

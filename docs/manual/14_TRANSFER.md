@@ -34,18 +34,18 @@ CE-140F 互換機には [Sharp_ce140f_emul](https://github.com/ffxx68/Sharp_ce14
 
 ### コマンドラインで作る
 
-`e500` があれば `e500 bin prog.asm` の 1 行で、BIN と実機で打つ行ができます（どの OS でも同じ。[e500 bin](22_COMMAND_LINE_AI.md#e500-bin)）。Node.js も VS Code もないときは、`e500asm` に `-f ce140f` を付けます。リポジトリのフォルダで打ちます。
+`e500` があれば `e500 bin prog.asm` の 1 行で、BIN と実機で打つ行ができます（どの OS でも同じ。[e500 bin](22_COMMAND_LINE_AI.md#e500-bin)）。Node.js も VS Code もないときは、`e500asm` に `-f ce140f` を付けます。ソースのあるフォルダで打ちます。
 
 **Windows（PowerShell）**
 
 ```powershell
-.\Assembler\e500asm.cmd prog.asm -f ce140f -o PROG.BIN
+e500asm prog.asm -f ce140f -o PROG.BIN
 ```
 
 **Linux、macOS**
 
 ```sh
-Assembler/app/e500asm prog.asm -f ce140f -o PROG.BIN
+e500asm prog.asm -f ce140f -o PROG.BIN
 ```
 
 | 部分 | 何をするか |
@@ -157,13 +157,13 @@ PC で ASM に戻します。
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd CODE.BIN --format ce140f -o code.asm
+e500dasm CODE.BIN --format ce140f -o code.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm CODE.BIN --format ce140f -o code.asm
+e500dasm CODE.BIN --format ce140f -o code.asm
 ```
 
 機械語 `CODE.BIN` を読んで、ASM のソース `code.asm` を作るコマンドです。`--format ce140f` は「`SAVE M` で保存したファイル」という意味です。アドレスはヘッダーから読むので、`--org` は要りません。くわしくは[逆アセンブラ](15_DISASSEMBLER.md)にあります。
