@@ -1,0 +1,11 @@
+# Prettier で整えるのは TypeScript・JavaScript・CSS だけ。
+*.md
+*.json
+*.html
+*.yml
+node_modules/
+out/
+dist/
+npm-dist/
+# skills/ の写し（npm run copy:skill が作る）
+VSCodeExtensions/pc-e500-devtools/skills/
