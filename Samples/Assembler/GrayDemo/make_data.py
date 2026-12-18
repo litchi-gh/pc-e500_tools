@@ -11,8 +11,9 @@ import os
 import struct
 import zlib
 
-W, H = 240, 32
+W, H = 240, 32                      # 画面の幅と高さ（ドット）
 HERE = os.path.dirname(os.path.abspath(__file__))
+# 4 × 4 の組織的ディザの順番（0〜15）
 BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 BALL_X, BALL_ROW = 128, 2          # graydemo.asm と同じ
@@ -22,6 +23,7 @@ LINE = [(190 + i, 16 + i // 4, i % 4) for i in range(50)]   # gray_pset の点�
 
 
 def dither(v, levels, x, y):
+    """濃さ v（0.0〜1.0）を、点の位置で決まるしきい値で levels 段の整数（0〜levels-1）にする"""
     t = (BAYER4[y % 4][x % 4] + 0.5) / 16
     q = v * (levels - 1)
     base = int(q)
@@ -31,10 +33,15 @@ def dither(v, levels, x, y):
 
 
 def shade(dx, dy):
-    """光が左上から当たる球の濃さ（0.0〜1.0）。外なら None"""
+    """光が左上から当たる球の濃さ
+
+    dx, dy: 球の中心からの位置（半径を 1 とする）
+    戻り値: (濃さ 0.0〜1.0, 中心からの距離の 2 乗)。球の外なら None
+    """
     d2 = dx * dx + dy * dy
     if d2 > 1.0:
         return None
+    # 球の面の向き（dx, dy, dz）と光の向き（lx, ly, lz）の内積が明るさになる
     dz = math.sqrt(1.0 - d2)
     lx, ly, lz = -0.55, -0.6, 0.58
     n = math.sqrt(lx * lx + ly * ly + lz * lz)
@@ -43,6 +50,7 @@ def shade(dx, dy):
 
 
 def picture():
+    """画面いっぱいの 4 階調の絵（左から、4 段の帯、球、横のグラデーション）。戻り値は img[y][x] = 0〜3"""
     img = [[0] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
@@ -64,7 +72,11 @@ def picture():
 
 
 def ball(frame):
-    """16 × 16 の球。None は透明（描かない）"""
+    """16 × 16 の球のキャラクタ
+
+    frame: コマの番号。0 は光の当たった球、それ以外は明暗を逆にした球
+    戻り値: out[y][x] = 0〜3。None は透明（描かない）
+    """
     out = [[None] * 16 for _ in range(16)]
     for y in range(16):
         for x in range(16):
@@ -77,7 +89,12 @@ def ball(frame):
 
 
 def gsp(frames):
-    """4 階調のキャラクタのデータ（gray_sprite の形）"""
+    """4 階調のキャラクタのデータ（gray_sprite の形）
+
+    frames: 同じ大きさのコマの並び。高さは 8 の倍数
+    戻り値: 幅、行の数（高さ / 8）、コマの数、0 の 4 バイトの後ろに、縦 8 ドットごとに
+    マスク、濃さのビット 1 の面、ビット 0 の面の 3 バイトが並ぶ（どれも上のドットがビット 0）
+    """
     w, h = len(frames[0][0]), len(frames[0])
     b = bytearray([w, h // 8, len(frames), 0])
     for f in frames:
@@ -96,6 +113,8 @@ def lcd(dots):
     for y in range(H):
         for x in range(W):
             if dots[y][x]:
+                # 1 バイトは縦 8 ドット。LCD コントローラは 2 つ（512 バイトずつ）で、両端の 64 ドットが 2 つ目、中央が 1 つ目。
+                # 右半分（x が 120 以上）は、表示 RAM の下の 4 行に左右を逆にして入る
                 c = 1 if x < 64 or x >= 176 else 0
                 col = x if x < 64 else x - 64 if x < 120 else 175 - x if x < 176 else 239 - x
                 row = y + (32 if x >= 120 else 0)
@@ -104,7 +123,12 @@ def lcd(dots):
 
 
 def put(img, spr, x0, row0):
-    """gray_sprite と同じく、行単位で描き、右と下にはみ出す所は描かない"""
+    """キャラクタを絵に重ねる。gray_sprite と同じく、右と下にはみ出す所は描かない
+
+    img: 書き換える絵
+    spr: キャラクタの 1 コマ（None は透明）
+    x0, row0: 左上の位置。縦は 8 ドット単位の行
+    """
     for y in range(len(spr)):
         for x in range(len(spr[0])):
             v = spr[y][x]
@@ -119,6 +143,12 @@ def frame(img, k):
 
 
 def png(path, img, scale=3):
+    """4 階調の絵を、液晶の色の PNG にする
+
+    path: 保存先
+    img: img[y][x] = 0〜3
+    scale: 1 ドットを何ピクセル四方にするか
+    """
     bg, fg = (176, 190, 160), (28, 36, 30)
     rows = []
     for y in range(H):
@@ -129,6 +159,7 @@ def png(path, img, scale=3):
         rows += [b"\x00" + bytes(line)] * scale
 
     def chunk(t, d):
+        """PNG のチャンク（長さ、種類 t、中身 d、CRC）を作る"""
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
     data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W * scale, H * scale, 8, 2, 0, 0, 0))
     data += chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
@@ -137,6 +168,7 @@ def png(path, img, scale=3):
 
 
 def write(name, data):
+    """このスクリプトのフォルダから見た name に、バイト列を書く（フォルダはなければ作る）"""
     path = os.path.join(HERE, name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
@@ -144,6 +176,7 @@ def write(name, data):
 
 
 def main():
+    """絵、キャラクタ、テストの画面、見え方の見本をすべて作る"""
     pic = picture()
     write("pic_hi.lcd", lcd([[v >> 1 & 1 for v in row] for row in pic]))
     write("pic_lo.lcd", lcd([[v & 1 for v in row] for row in pic]))

@@ -16,6 +16,7 @@ if (-not (Test-Path -LiteralPath $tar)) { throw "tar.exe not found: $tar" }
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist 'stage'
 
+# Runs dotnet with the arguments; a failure stops the script.
 function Invoke-Dotnet([string[]]$Arguments) {
     & dotnet @Arguments
     if ($LASTEXITCODE -ne 0) { throw "dotnet $($Arguments -join ' ') failed" }
@@ -28,6 +29,7 @@ if (-not $SkipTests) {
 
 New-Item -ItemType Directory -Force $dist | Out-Null
 $made = @()
+# One round per system: publish into dist\stage\<system>, then pack that folder into one archive.
 foreach ($rid in $Runtime) {
     $dir = Join-Path $stage $rid
     if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
