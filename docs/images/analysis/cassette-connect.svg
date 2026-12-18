@@ -14,7 +14,7 @@
     <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E54"/><stop offset="1" stop-color="#2E3237"/></linearGradient>
     <linearGradient id="grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9BDC2"/><stop offset="1" stop-color="#8F949A"/></linearGradient>
     <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFEBDF"/><stop offset="1" stop-color="#D2CCBA"/></linearGradient>
-    <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6D796"/><stop offset="1" stop-color="#AFC47A"/></linearGradient>
+    <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8CFA9"/><stop offset="1" stop-color="#A2BC94"/></linearGradient>
     <filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1F2933" flood-opacity="0.25"/></filter>
   </defs>
   <rect x="0.5" y="0.5" width="979" height="519" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
@@ -23,7 +23,7 @@
   <rect x="24" y="180" width="250" height="133.333" rx="10" fill="url(#body)" stroke="#4C4940" stroke-width="1.2" filter="url(#sh)"/>
   <rect x="31.5758" y="187.576" width="156.061" height="45.4545" rx="4" fill="#26282B" stroke="none" stroke-width="1" />
   <rect x="39.1515" y="192.879" width="140.909" height="34.8485" rx="2" fill="url(#lcd)" stroke="none" stroke-width="1" />
-  <text x="43.697" y="203.485" style="font-family:Consolas,monospace;font-size:8.33333px;fill:#24351D" xml:space="preserve">CSAVE "AA"</text>
+  <text x="43.697" y="203.485" style="font-family:Consolas,monospace;font-size:8.33333px;fill:#304A3C" xml:space="preserve">CSAVE "AA"</text>
   <rect x="46.7273" y="238.333" width="22.7273" height="6.81818" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="74" y="238.333" width="22.7273" height="6.81818" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="101.273" y="238.333" width="22.7273" height="6.81818" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />

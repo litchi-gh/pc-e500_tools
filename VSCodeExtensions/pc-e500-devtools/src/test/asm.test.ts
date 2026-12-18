@@ -1,145 +1,314 @@
+// アセンブラ（src/asm/assembler.ts）を確かめる。命令の符号化、式と擬似命令、INCLUDE、エラーの番号。
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import * as path from "node:path";
 import { AsmHost, assemble, lintAsm } from "../asm/assembler";
 
+/**
+ * バイト列を、区切りのない 16 進（大文字）にする。
+ * @param bytes バイト列。
+ * @returns 1 バイト 2 桁の文字列。
+ */
 function hex(bytes: Uint8Array): string {
   return [...bytes].map(b => b.toString(16).toUpperCase().padStart(2, "0")).join("");
 }
 
+/**
+ * エラーなしでアセンブルでき、期待したバイト列になることを確かめる。
+ * @param source アセンブラのソース。
+ * @param expected 期待するバイト列（16 進。空白は無視する）。
+ */
 function golden(source: string, expected: string): void {
   const result = assemble(source);
   assert.deepEqual(result.issues, [], `${source}: unexpected diagnostics ${JSON.stringify(result.issues)}`);
   assert.equal(hex(result.binary), expected.replace(/ /g, "").toUpperCase(), source);
 }
 
+/**
+ * 決まった番号の指摘が出ることを確かめる。
+ * @param source アセンブラのソース。
+ * @param code 指摘の番号（"ASM020" など）。
+ * @param fragment メッセージに入っているはずの文字列。省くと番号だけを見る。
+ */
 function reject(source: string, code: string, fragment?: string): void {
   const issues = lintAsm(source);
   assert.ok(issues.length > 0, `expected rejection: ${source}`);
-  assert.ok(issues.some(i => i.code === code && (fragment === undefined || i.message.includes(fragment))), `${source}: got ${JSON.stringify(issues)}`);
+  assert.ok(
+    issues.some(i => i.code === code && (fragment === undefined || i.message.includes(fragment))),
+    `${source}: got ${JSON.stringify(issues)}`,
+  );
 }
 
-// Golden vectors mirror Assembler/tests/E500Assembler.Tests/Program.cs (Sharp ESR-L Instruction Manual pp. 74-88).
+// 命令の符号化。期待値は Assembler/tests/E500Assembler.Tests/Program.cs と同じ（Sharp ESR-L Instruction Manual p.74〜88）
 describe("SC62015 encoder", () => {
   it("encodes fixed opcodes", () => {
-    for (const [m, code] of [["NOP", "00"], ["RETI", "01"], ["RET", "06"], ["RETF", "07"], ["SC", "97"], ["RC", "9F"], ["TCL", "CE"], ["HALT", "DE"], ["OFF", "DF"], ["WAIT", "EF"], ["INT", "FE"], ["IR", "FE"], ["RESET", "FF"], ["SWAP A", "EE"], ["PUSHS F", "4F"], ["POPS F", "5F"]]) golden(m, code);
+    for (const [source, code] of [
+      ["NOP", "00"],
+      ["RETI", "01"],
+      ["RET", "06"],
+      ["RETF", "07"],
+      ["SC", "97"],
+      ["RC", "9F"],
+      ["TCL", "CE"],
+      ["HALT", "DE"],
+      ["OFF", "DF"],
+      ["WAIT", "EF"],
+      ["INT", "FE"],
+      ["IR", "FE"],
+      ["RESET", "FF"],
+      ["SWAP A", "EE"],
+      ["PUSHS F", "4F"],
+      ["POPS F", "5F"],
+    ]) {
+      golden(source, code);
+    }
   });
 
   it("encodes PUSHS and POPS as MV", () => {
-    for (const [i, r] of ["A", "IL", "BA", "I", "X", "Y"].entries()) {
-      golden(`PUSHS ${r}`, `B${i}37`);
-      golden(`POPS ${r}`, `9${i}27`);
+    for (const [i, register] of ["A", "IL", "BA", "I", "X", "Y"].entries()) {
+      golden(`PUSHS ${register}`, `B${i}37`);
+      golden(`POPS ${register}`, `9${i}27`);
     }
-    golden("PUSHS F", "4F"); golden("POPS F", "5F"); golden("PUSHS IMR", "30E837FB"); golden("POPS IMR", "30E027FB");
+    golden("PUSHS F", "4F");
+    golden("POPS F", "5F");
+    golden("PUSHS IMR", "30E837FB");
+    golden("POPS IMR", "30E027FB");
   });
 
   it("encodes register transfers for every register", () => {
     const regs = ["A", "IL", "BA", "I", "X", "Y", "U", "S"];
-    const h = (n: number): string => n.toString(16).toUpperCase().padStart(2, "0");
-    for (let r = 0; r < 8; r += 1) {
-      const value = r < 2 ? "$12" : r < 4 ? "$1234" : "$ABCDE";
-      const immediate = r < 2 ? "12" : r < 4 ? "3412" : "DEBC0A";
-      golden(`MV ${regs[r]},${value}`, `${h(8 + r)}${immediate}`);
-      golden(`MV ${regs[r]},($23)`, `30${h(0x80 + r)}23`);
-      golden(`MV ($23),${regs[r]}`, `30${h(0xa0 + r)}23`);
-      golden(`MV ${regs[r]},[$ABCDE]`, `${h(0x88 + r)}DEBC0A`);
-      golden(`MV [$ABCDE],${regs[r]}`, `${h(0xa8 + r)}DEBC0A`);
-      golden(`INC ${regs[r]}`, `6C${h(r)}`);
-      golden(`DEC ${regs[r]}`, `7C${h(r)}`);
-      if (r < 7) {
-        golden(`MV ${regs[r]},[X]`, `${h(0x90 + r)}04`);
-        golden(`MV [Y++],${regs[r]}`, `${h(0xb0 + r)}25`);
-        golden(`MV ${regs[r]},[--U]`, `${h(0x90 + r)}36`);
-        golden(`MV ${regs[r]},[S+$42]`, `${h(0x90 + r)}8742`);
-        golden(`MV [X-$42],${regs[r]}`, `${h(0xb0 + r)}C442`);
-        golden(`MV ${regs[r]},[($23)]`, `30${h(0x98 + r)}0023`);
-        golden(`MV [($23)-5],${regs[r]}`, `30${h(0xb8 + r)}C02305`);
+    const hex2 = (n: number): string => n.toString(16).toUpperCase().padStart(2, "0");
+    // レジスタの番号は regs の順。8 ビットは 0〜1、16 ビットは 2〜3、20 ビットは 4〜7
+    for (let number = 0; number < 8; number += 1) {
+      const value = number < 2 ? "$12" : number < 4 ? "$1234" : "$ABCDE";
+      const immediate = number < 2 ? "12" : number < 4 ? "3412" : "DEBC0A";
+      golden(`MV ${regs[number]},${value}`, `${hex2(8 + number)}${immediate}`);
+      golden(`MV ${regs[number]},($23)`, `30${hex2(0x80 + number)}23`);
+      golden(`MV ($23),${regs[number]}`, `30${hex2(0xa0 + number)}23`);
+      golden(`MV ${regs[number]},[$ABCDE]`, `${hex2(0x88 + number)}DEBC0A`);
+      golden(`MV [$ABCDE],${regs[number]}`, `${hex2(0xa8 + number)}DEBC0A`);
+      golden(`INC ${regs[number]}`, `6C${hex2(number)}`);
+      golden(`DEC ${regs[number]}`, `7C${hex2(number)}`);
+      // S は、[r3] を使う転送の相手にできない
+      if (number < 7) {
+        golden(`MV ${regs[number]},[X]`, `${hex2(0x90 + number)}04`);
+        golden(`MV [Y++],${regs[number]}`, `${hex2(0xb0 + number)}25`);
+        golden(`MV ${regs[number]},[--U]`, `${hex2(0x90 + number)}36`);
+        golden(`MV ${regs[number]},[S+$42]`, `${hex2(0x90 + number)}8742`);
+        golden(`MV [X-$42],${regs[number]}`, `${hex2(0xb0 + number)}C442`);
+        golden(`MV ${regs[number]},[($23)]`, `30${hex2(0x98 + number)}0023`);
+        golden(`MV [($23)-5],${regs[number]}`, `30${hex2(0xb8 + number)}C02305`);
       }
-      const stackReg = r < 6 ? regs[r] : r === 6 ? "F" : "IMR";
-      golden(`PUSHU ${stackReg}`, h(0x28 + r));
-      golden(`POPU ${stackReg}`, h(0x38 + r));
+      // U スタックの命令では、6 が F、7 が IMR になる
+      const stackReg = number < 6 ? regs[number] : number === 6 ? "F" : "IMR";
+      golden(`PUSHU ${stackReg}`, hex2(0x28 + number));
+      golden(`POPU ${stackReg}`, hex2(0x38 + number));
     }
   });
 
   it("encodes the remaining instruction forms", () => {
     const cases: Array<[string, string]> = [
-      ["MV A,B", "74"], ["MV B,A", "75"], ["MV X,Y", "FD45"], ["MV BA,X", "FD24"],
-      ["JP $1234", "023412"], ["JPF $ABCDE", "03DEBC0A"], ["CALL $1234", "043412"], ["CALLF $ABCDE", "05DEBC0A"],
-      ["JP ($20)", "301020"], ["JP U", "1106"], ["JPZ $1234", "143412"], ["JPNZ $1234", "153412"], ["JPC $1234", "163412"], ["JPNC $1234", "173412"],
-      ["JR +255", "12FF"], ["JR -255", "13FF"], ["JRZ +3", "1803"], ["JRZ -3", "1903"], ["JRNZ +3", "1A03"], ["JRNZ -3", "1B03"], ["JRC +3", "1C03"], ["JRC -3", "1D03"], ["JRNC +3", "1E03"], ["JRNC -3", "1F03"],
-      ["ADD BA,A", "4420"], ["ADD X,I", "4543"], ["ADD A,IL", "4601"], ["SUB I,BA", "4C32"], ["SUB S,X", "4D74"], ["SUB IL,A", "4E10"],
-      ["PMDF ($23),$45", "30472345"], ["PMDF ($23),A", "305723"],
-      ["INC ($23)", "306D23"], ["DEC ($23)", "307D23"],
-      ["MV ($23),$45", "30CC2345"], ["MVW ($23),$1234", "30CD233412"], ["MVP ($23),$ABCDEF", "30DC23EFCDAB"],
-      ["EX A,B", "DD"], ["EX BA,I", "ED23"], ["EX X,S", "ED47"],
-      ["CMPW ($23),BA", "30D60223"], ["CMPP ($23),X", "30D70423"],
-      ["ROR A", "E4"], ["ROR ($23)", "30E523"], ["ROL A", "E6"], ["ROL ($23)", "30E723"],
-      ["SHR A", "F4"], ["SHR ($23)", "30F523"], ["SHL A", "F6"], ["SHL ($23)", "30F723"], ["DSLL ($23)", "30EC23"], ["DSRL ($23)", "30FC23"],
-      ["MVL ($23),[X+5]", "3056842305"], ["MVL [Y-5],($23)", "305EC52305"],
-      ["MVL ($23),[X]", "3056842300"], ["MVL [Y],($23)", "305E852300"]
+      ["MV A,B", "74"],
+      ["MV B,A", "75"],
+      ["MV X,Y", "FD45"],
+      ["MV BA,X", "FD24"],
+      ["JP $1234", "023412"],
+      ["JPF $ABCDE", "03DEBC0A"],
+      ["CALL $1234", "043412"],
+      ["CALLF $ABCDE", "05DEBC0A"],
+      ["JP ($20)", "301020"],
+      ["JP U", "1106"],
+      ["JPZ $1234", "143412"],
+      ["JPNZ $1234", "153412"],
+      ["JPC $1234", "163412"],
+      ["JPNC $1234", "173412"],
+      ["JR +255", "12FF"],
+      ["JR -255", "13FF"],
+      ["JRZ +3", "1803"],
+      ["JRZ -3", "1903"],
+      ["JRNZ +3", "1A03"],
+      ["JRNZ -3", "1B03"],
+      ["JRC +3", "1C03"],
+      ["JRC -3", "1D03"],
+      ["JRNC +3", "1E03"],
+      ["JRNC -3", "1F03"],
+      ["ADD BA,A", "4420"],
+      ["ADD X,I", "4543"],
+      ["ADD A,IL", "4601"],
+      ["SUB I,BA", "4C32"],
+      ["SUB S,X", "4D74"],
+      ["SUB IL,A", "4E10"],
+      ["PMDF ($23),$45", "30472345"],
+      ["PMDF ($23),A", "305723"],
+      ["INC ($23)", "306D23"],
+      ["DEC ($23)", "307D23"],
+      ["MV ($23),$45", "30CC2345"],
+      ["MVW ($23),$1234", "30CD233412"],
+      ["MVP ($23),$ABCDEF", "30DC23EFCDAB"],
+      ["EX A,B", "DD"],
+      ["EX BA,I", "ED23"],
+      ["EX X,S", "ED47"],
+      ["CMPW ($23),BA", "30D60223"],
+      ["CMPP ($23),X", "30D70423"],
+      ["ROR A", "E4"],
+      ["ROR ($23)", "30E523"],
+      ["ROL A", "E6"],
+      ["ROL ($23)", "30E723"],
+      ["SHR A", "F4"],
+      ["SHR ($23)", "30F523"],
+      ["SHL A", "F6"],
+      ["SHL ($23)", "30F723"],
+      ["DSLL ($23)", "30EC23"],
+      ["DSRL ($23)", "30FC23"],
+      ["MVL ($23),[X+5]", "3056842305"],
+      ["MVL [Y-5],($23)", "305EC52305"],
+      ["MVL ($23),[X]", "3056842300"],
+      ["MVL [Y],($23)", "305E852300"],
     ];
     for (const [src, expected] of cases) golden(src, expected);
-    const h = (n: number): string => n.toString(16).toUpperCase().padStart(2, "0");
-    for (const [m, op] of [["ADD", 0x40], ["SUB", 0x48], ["ADC", 0x50], ["SBC", 0x58]] as Array<[string, number]>) {
-      golden(`${m} A,$45`, `${h(op)}45`); golden(`${m} ($23),$45`, `30${h(op + 1)}2345`);
-      golden(`${m} A,($23)`, `30${h(op + 2)}23`); golden(`${m} ($23),A`, `30${h(op + 3)}23`);
+
+    // 規則のある命令は、オペコードの基準に番号を足して作る
+    const hex2 = (n: number): string => n.toString(16).toUpperCase().padStart(2, "0");
+
+    // 加減算: op から順に A,n ／ (m),n ／ A,(n) ／ (n),A
+    for (const [mnemonic, opcode] of [
+      ["ADD", 0x40],
+      ["SUB", 0x48],
+      ["ADC", 0x50],
+      ["SBC", 0x58],
+    ] as Array<[string, number]>) {
+      golden(`${mnemonic} A,$45`, `${hex2(opcode)}45`);
+      golden(`${mnemonic} ($23),$45`, `30${hex2(opcode + 1)}2345`);
+      golden(`${mnemonic} A,($23)`, `30${hex2(opcode + 2)}23`);
+      golden(`${mnemonic} ($23),A`, `30${hex2(opcode + 3)}23`);
     }
-    for (const [m, op] of [["CMP", 0x60], ["TEST", 0x64], ["XOR", 0x68], ["AND", 0x70], ["OR", 0x78]] as Array<[string, number]>) {
-      golden(`${m} A,$45`, `${h(op)}45`); golden(`${m} ($23),$45`, `30${h(op + 1)}2345`);
-      golden(`${m} [$ABCDE],$45`, `${h(op + 2)}DEBC0A45`); golden(`${m} ($23),A`, `30${h(op + 3)}23`);
-      if (m !== "TEST") golden(`${m} ($23),($45)`, `32${h(m === "CMP" ? 0xb7 : op + 6)}2345`);
-      if (["XOR", "AND", "OR"].includes(m)) golden(`${m} A,($23)`, `30${h(op + 7)}23`);
+
+    // 比較と論理演算。TEST に (m),(n) はなく、A,(n) があるのは XOR、AND、OR だけ
+    for (const [mnemonic, opcode] of [
+      ["CMP", 0x60],
+      ["TEST", 0x64],
+      ["XOR", 0x68],
+      ["AND", 0x70],
+      ["OR", 0x78],
+    ] as Array<[string, number]>) {
+      golden(`${mnemonic} A,$45`, `${hex2(opcode)}45`);
+      golden(`${mnemonic} ($23),$45`, `30${hex2(opcode + 1)}2345`);
+      golden(`${mnemonic} [$ABCDE],$45`, `${hex2(opcode + 2)}DEBC0A45`);
+      golden(`${mnemonic} ($23),A`, `30${hex2(opcode + 3)}23`);
+      if (mnemonic !== "TEST") {
+        golden(`${mnemonic} ($23),($45)`, `32${hex2(mnemonic === "CMP" ? 0xb7 : opcode + 6)}2345`);
+      }
+      if (["XOR", "AND", "OR"].includes(mnemonic)) golden(`${mnemonic} A,($23)`, `30${hex2(opcode + 7)}23`);
     }
-    for (const [m, op] of [["EX", 0xc0], ["EXW", 0xc1], ["EXP", 0xc2], ["EXL", 0xc3], ["ADCL", 0x54], ["SBCL", 0x5c], ["DADL", 0xc4], ["DSBL", 0xd4], ["CMPW", 0xc6], ["CMPP", 0xc7], ["MVLD", 0xcf]] as Array<[string, number]>) {
-      golden(`${m} ($23),($45)`, `32${h(op)}2345`);
-      if (["ADCL", "SBCL", "DADL", "DSBL"].includes(m)) golden(`${m} ($23),A`, `30${h(op + 1)}23`);
+
+    // 内部 RAM どうしの命令は、PRE 32h が付く
+    for (const [mnemonic, opcode] of [
+      ["EX", 0xc0],
+      ["EXW", 0xc1],
+      ["EXP", 0xc2],
+      ["EXL", 0xc3],
+      ["ADCL", 0x54],
+      ["SBCL", 0x5c],
+      ["DADL", 0xc4],
+      ["DSBL", 0xd4],
+      ["CMPW", 0xc6],
+      ["CMPP", 0xc7],
+      ["MVLD", 0xcf],
+    ] as Array<[string, number]>) {
+      golden(`${mnemonic} ($23),($45)`, `32${hex2(opcode)}2345`);
+      if (["ADCL", "SBCL", "DADL", "DSBL"].includes(mnemonic)) golden(`${mnemonic} ($23),A`, `30${hex2(opcode + 1)}23`);
     }
-    for (let w = 0; w < 4; w += 1) {
-      const m = ["MV", "MVW", "MVP", "MVL"][w];
-      golden(`${m} ($23),($45)`, `32${h(0xc8 + w)}2345`);
-      golden(`${m} ($23),[$ABCDE]`, `30${h(0xd0 + w)}23DEBC0A`);
-      golden(`${m} [$ABCDE],($23)`, `30${h(0xd8 + w)}DEBC0A23`);
-      golden(`${m} ($23),[X++]`, `30${h(0xe0 + w)}2423`);
-      golden(`${m} [--Y],($23)`, `30${h(0xe8 + w)}3523`);
-      golden(`${m} ($23),[($45)+6]`, `32${h(0xf0 + w)}80234506`);
-      golden(`${m} [($23)-6],($45)`, `32${h(0xf8 + w)}C0234506`);
+
+    // 転送の命令は、1 バイト、2 バイト、3 バイト、I バイトの順に番号が並ぶ
+    for (let width = 0; width < 4; width += 1) {
+      const mnemonic = ["MV", "MVW", "MVP", "MVL"][width];
+      golden(`${mnemonic} ($23),($45)`, `32${hex2(0xc8 + width)}2345`);
+      golden(`${mnemonic} ($23),[$ABCDE]`, `30${hex2(0xd0 + width)}23DEBC0A`);
+      golden(`${mnemonic} [$ABCDE],($23)`, `30${hex2(0xd8 + width)}DEBC0A23`);
+      golden(`${mnemonic} ($23),[X++]`, `30${hex2(0xe0 + width)}2423`);
+      golden(`${mnemonic} [--Y],($23)`, `30${hex2(0xe8 + width)}3523`);
+      golden(`${mnemonic} ($23),[($45)+6]`, `32${hex2(0xf0 + width)}80234506`);
+      golden(`${mnemonic} [($23)-6],($45)`, `32${hex2(0xf8 + width)}C0234506`);
     }
   });
 
   it("generates every PRE byte for internal RAM addressing pairs", () => {
     const dest = ["($12)", "(BP+$12)", "(PX+$12)", "(BP+PX)"];
     const src = ["($34)", "(BP+$34)", "(PY+$34)", "(BP+PY)"];
-    const prefixes = [["32", "30", "33", "31"], ["22", "", "23", "21"], ["36", "34", "37", "35"], ["26", "24", "27", "25"]];
-    for (let d = 0; d < 4; d += 1) for (let s = 0; s < 4; s += 1) golden(`MV ${dest[d]},${src[s]}`, `${prefixes[d][s]}C8${d === 3 ? "00" : "12"}${s === 3 ? "00" : "34"}`);
+    // prefixes[転送先][転送元]。(BP+m),(BP+n) は PRE が要らないので空
+    const prefixes = [
+      ["32", "30", "33", "31"],
+      ["22", "", "23", "21"],
+      ["36", "34", "37", "35"],
+      ["26", "24", "27", "25"],
+    ];
+    for (let to = 0; to < 4; to += 1) {
+      for (let from = 0; from < 4; from += 1) {
+        // (BP+PX) と (BP+PY) は数を持たないので、その所は 00 になる
+        golden(
+          `MV ${dest[to]},${src[from]}`,
+          `${prefixes[to][from]}C8${to === 3 ? "00" : "12"}${from === 3 ? "00" : "34"}`,
+        );
+      }
+    }
     golden("MV A,(BP-1)", "80FF");
     golden("MV A,(PX+2)", "348002");
   });
 
   it("treats a displacement as one expression that starts at its sign", () => {
     const cases: Array<[string, string]> = [
-      ["MV A,[X-1+2]", "908401"], ["MV A,[X-3+1]", "90C402"], ["MV A,[X+1-2]", "90C401"], ["MV A,[X+1+2]", "908403"], ["MV A,[X-(1+2)]", "90C403"], ["MV A,[X-0]", "90C400"], ["MV A,[X+0]", "908400"],
-      ["MV A,(BP-1+2)", "8001"], ["MV A,(BP-3+1)", "80FE"], ["MV A,(BP+1-2)", "80FF"], ["MV A,(PX-1+2)", "348001"], ["JP (BP-1+2)", "1001"],
-      ["MV A,[(5)-1+2]", "3098800501"], ["MV A,[(5)-3+1]", "3098C00502"], ["MV A,[(5)+1+2]", "3098800503"],
-      ["MVL ($23),[X-1+2]", "3056842301"], ["MVL [Y-3+1],($23)", "305EC52302"],
-      ["off EQU 1\nMV A,[X-off+2]", "908401"], ["MV A,[X-later]\nlater EQU 2", "90C402"]
+      ["MV A,[X-1+2]", "908401"],
+      ["MV A,[X-3+1]", "90C402"],
+      ["MV A,[X+1-2]", "90C401"],
+      ["MV A,[X+1+2]", "908403"],
+      ["MV A,[X-(1+2)]", "90C403"],
+      ["MV A,[X-0]", "90C400"],
+      ["MV A,[X+0]", "908400"],
+      ["MV A,(BP-1+2)", "8001"],
+      ["MV A,(BP-3+1)", "80FE"],
+      ["MV A,(BP+1-2)", "80FF"],
+      ["MV A,(PX-1+2)", "348001"],
+      ["JP (BP-1+2)", "1001"],
+      ["MV A,[(5)-1+2]", "3098800501"],
+      ["MV A,[(5)-3+1]", "3098C00502"],
+      ["MV A,[(5)+1+2]", "3098800503"],
+      ["MVL ($23),[X-1+2]", "3056842301"],
+      ["MVL [Y-3+1],($23)", "305EC52302"],
+      ["off EQU 1\nMV A,[X-off+2]", "908401"],
+      ["MV A,[X-later]\nlater EQU 2", "90C402"],
     ];
     for (const [src, expected] of cases) golden(src, expected);
+    // 変位の大きさは 8 ビットまで（符号は命令の側にある）
     for (const src of ["MV A,[X+256]", "MV A,[X-256]", "MV A,[X+200+100]"]) reject(src, "ASM040", "8 ビット");
   });
 });
 
+// プログラム全体のアセンブルと、エラーの報告
 describe("SC62015 assembler", () => {
   it("assembles programs with labels, EQU, directives and expressions", () => {
     golden("ORG $B8000\nstart: MV A,0\nMV IL,10\nloop: ADD A,IL\nDEC IL\nJRNZ loop\nRET", "0800090A46017C011B0606");
+
+    // 前方と後方への分岐
     golden("ORG $B8000\nJR next\nDB 1,2\nnext: CALL done\nRET\ndone: RET", "120201020408800606");
     golden("ORG $BFFFC\nJR $B0001", "1203");
     golden("ORG $B0000\nJR $BFFFD", "1305");
+
+    // EQU は、後ろで定義した名前も使える
     golden("size EQU finish-start\nORG $B8000\nstart: DB size\nDW finish & $FFFF\nfinish:", "030380");
     golden("a1 EQU a2+1\na2 EQU a3+1\na3 EQU 1\nDB a1", "03");
-    golden("DB 1+2*3,(1+2)*3, 0b1010, 0FFh, &12, $34, 0x56, LOW($1234), HIGH($1234), BANK($ABCDE), 'A'", "07090AFF12345634120A41");
-    golden("DB \"a;b,c\\n\\x41\",0 ; comment", "613B622C630A4100");
+
+    // 数の書き方と、文字列
+    golden(
+      "DB 1+2*3,(1+2)*3, 0b1010, 0FFh, &12, $34, 0x56, LOW($1234), HIGH($1234), BANK($ABCDE), 'A'",
+      "07090AFF12345634120A41",
+    );
+    golden('DB "a;b,c\\n\\x41",0 ; comment', "613B622C630A4100");
     golden("DW -1,$1234\nDP $123456\nMV X,-1", "FFFF34125634120CFFFF0F");
+
+    // すき間の埋め方。ORG で飛んだ所は 0 になる
     golden("ORG 3\nDB 1\nALIGN 8,$EE\nDS 2,$AA\nORG 12\nDB 2", "01EEEEEEEEAAAA000002");
+
+    // 先頭の点、小文字、= による定義。END より後ろは読まない
     golden(".org 4\n.DB LOW($), HIGH($)\nend\nunsupported", "0400");
     golden("PRE $32\nMV (BP+1),(BP+2)", "32C80102");
     golden("COUNT = 10\n  mv a,count\n\tret", "080A06");
@@ -156,9 +325,9 @@ describe("SC62015 assembler", () => {
       "        MV   Y,msg_end-msg",
       "        CALLF IOCS",
       "        RETF",
-      "msg:    DB   \"HELLO, PC-E650!\"",
+      'msg:    DB   "HELLO, PC-E650!"',
       "msg_end:",
-      "        END"
+      "        END",
     ].join("\n");
     const result = assemble(hello);
     assert.deepEqual(result.issues, []);
@@ -168,21 +337,60 @@ describe("SC62015 assembler", () => {
 
   it("reports what e500asm rejects", () => {
     const cases: Array<[string, string, string?]> = [
-      ["MV A,256", "ASM040", "8 ビット"], ["MV BA,65536", "ASM040", "16 ビット"], ["MV X,$100000", "ASM040", "20 ビット"],
-      ["MV A,missing", "ASM031", "missing"], ["bad: NOP\nbad: RET", "ASM030", "bad"], ["DB (1+2", "ASM010"],
-      ["JR +256", "ASM041"], ["JR -256", "ASM041"], ["ORG $B0000\nJP $C0000", "ASM041"], ["ORG $B0000\nJR $C0000", "ASM041"],
-      ["MV A,[BA]", "ASM020", "X, Y, U, S"], ["JP A", "ASM020"], ["MV S,[X]", "ASM020"], ["MV [X],S", "ASM020"], ["PUSHU U", "ASM020"],
-      ["PUSHS U", "ASM020"], ["POPS S", "ASM020"], ["ADD A,X", "ASM020"], ["ADC A,IL", "ASM020"], ["CMP A,($20)", "ASM020"],
-      ["MV A,IL", "ASM020"], ["MV IL,A", "ASM020"], ["MV X,A", "ASM020"], ["EX A,IL", "ASM020"],
-      ["MV A,(PY+1)", "ASM020", "PX"], ["MV ($20),(PX+1)", "ASM020", "PY"], ["MV A,[X++ +2]", "ASM020"],
-      ["ORG $BFFFF\nMV A,1", "ASM041"], ["ORG $FFFFF\nDW 1", "ASM050"],
-      ["ORG 10\nDB 1\nORG 10\nDB 2", "ASM050"], ["DB 256", "ASM040"], ["ALIGN 0", "ASM040"],
-      ["DS -1", "ASM040"], ["DB 1/0", "ASM040"], ["DB \"あ\"", "ASM040"], ["NOP 1", "ASM021"],
-      ["PRE $20", "ASM040"], ["DB 1,", "ASM010"], ["ASSERT 0", "ASM070"], ["a1 EQU a1\nDB a1", "ASM032"],
-      ["a1 EQU a2\na2 EQU a1\nDB a1", "ASM032"], ["a1 EQU a1+1", "ASM001"], ["a1 EQU missing\nDB a1", "ASM031"],
-      ["DB \"bad", "ASM010"], ["DB '\\q'", "ASM010"], ["MV A,,1", "ASM010"], ["MV A,()", "ASM010"],
-      ["EQU 2", "ASM032"], ["DB 1 << 64", "ASM040"], ["DB 999999999999999999999999", "ASM010"],
-      ["FOO A,1", "ASM020", "FOO"], ["start\nRET", "ASM020", "':'"], ["DB 0b102", "ASM010"]
+      // [ソース, 番号, メッセージに入る文字列]
+      ["MV A,256", "ASM040", "8 ビット"],
+      ["MV BA,65536", "ASM040", "16 ビット"],
+      ["MV X,$100000", "ASM040", "20 ビット"],
+      ["MV A,missing", "ASM031", "missing"],
+      ["bad: NOP\nbad: RET", "ASM030", "bad"],
+      ["DB (1+2", "ASM010"],
+      ["JR +256", "ASM041"],
+      ["JR -256", "ASM041"],
+      ["ORG $B0000\nJP $C0000", "ASM041"],
+      ["ORG $B0000\nJR $C0000", "ASM041"],
+      ["MV A,[BA]", "ASM020", "X, Y, U, S"],
+      ["JP A", "ASM020"],
+      ["MV S,[X]", "ASM020"],
+      ["MV [X],S", "ASM020"],
+      ["PUSHU U", "ASM020"],
+      ["PUSHS U", "ASM020"],
+      ["POPS S", "ASM020"],
+      ["ADD A,X", "ASM020"],
+      ["ADC A,IL", "ASM020"],
+      ["CMP A,($20)", "ASM020"],
+      ["MV A,IL", "ASM020"],
+      ["MV IL,A", "ASM020"],
+      ["MV X,A", "ASM020"],
+      ["EX A,IL", "ASM020"],
+      ["MV A,(PY+1)", "ASM020", "PX"],
+      ["MV ($20),(PX+1)", "ASM020", "PY"],
+      ["MV A,[X++ +2]", "ASM020"],
+      ["ORG $BFFFF\nMV A,1", "ASM041"],
+      ["ORG $FFFFF\nDW 1", "ASM050"],
+      ["ORG 10\nDB 1\nORG 10\nDB 2", "ASM050"],
+      ["DB 256", "ASM040"],
+      ["ALIGN 0", "ASM040"],
+      ["DS -1", "ASM040"],
+      ["DB 1/0", "ASM040"],
+      ['DB "あ"', "ASM040"],
+      ["NOP 1", "ASM021"],
+      ["PRE $20", "ASM040"],
+      ["DB 1,", "ASM010"],
+      ["ASSERT 0", "ASM070"],
+      ["a1 EQU a1\nDB a1", "ASM032"],
+      ["a1 EQU a2\na2 EQU a1\nDB a1", "ASM032"],
+      ["a1 EQU a1+1", "ASM001"],
+      ["a1 EQU missing\nDB a1", "ASM031"],
+      ['DB "bad', "ASM010"],
+      ["DB '\\q'", "ASM010"],
+      ["MV A,,1", "ASM010"],
+      ["MV A,()", "ASM010"],
+      ["EQU 2", "ASM032"],
+      ["DB 1 << 64", "ASM040"],
+      ["DB 999999999999999999999999", "ASM010"],
+      ["FOO A,1", "ASM020", "FOO"],
+      ["start\nRET", "ASM020", "':'"],
+      ["DB 0b102", "ASM010"],
     ];
     for (const [src, code, fragment] of cases) reject(src, code, fragment);
   });
@@ -198,24 +406,40 @@ describe("SC62015 assembler", () => {
 
   it("reports several independent problems in one document", () => {
     const issues = lintAsm("MV A,missing\nRET\nFOO\nJR +999");
-    assert.deepEqual(issues.map(i => [i.range.line, i.code]), [[0, "ASM031"], [2, "ASM020"], [3, "ASM041"]]);
+    assert.deepEqual(
+      issues.map(i => [i.range.line, i.code]),
+      [
+        [0, "ASM031"],
+        [2, "ASM020"],
+        [3, "ASM041"],
+      ],
+    );
     assert.deepEqual(issues[0].range, { line: 0, start: 5, end: 12 });
   });
 
   it("resolves INCLUDE and INCBIN through the host", () => {
-    const files = new Map<string, string>([[path.resolve("/proj/consts.inc"), "IOCS EQU $FFFE8\n"], [path.resolve("/proj/lib/data.bin"), "\x01\x02\x03"]]);
+    // ディスクの代わりの、名前と中身の組
+    const files = new Map<string, string>([
+      [path.resolve("/proj/consts.inc"), "IOCS EQU $FFFE8\n"],
+      [path.resolve("/proj/lib/data.bin"), "\x01\x02\x03"],
+    ]);
     const host: AsmHost = {
       readText: p => files.get(path.resolve(p)),
-      readBinary: p => { const t = files.get(path.resolve(p)); return t === undefined ? undefined : Uint8Array.from([...t].map(c => c.charCodeAt(0))); }
+      readBinary: p => {
+        const text = files.get(path.resolve(p));
+        return text === undefined ? undefined : Uint8Array.from([...text].map(c => c.charCodeAt(0)));
+      },
     };
     const options = { filePath: path.resolve("/proj/main.asm"), host, includeDirectories: [path.resolve("/proj/lib")] };
-    const ok = assemble("INCLUDE \"consts.inc\"\nCALLF IOCS\nINCBIN \"data.bin\",1", options);
-    assert.deepEqual(ok.issues, []);
-    assert.equal(hex(ok.binary), "05E8FF0F0203");
-    assert.deepEqual(ok.inputFiles.map(f => path.basename(f)).sort(), ["consts.inc", "data.bin", "main.asm"]);
-    const missing = lintAsm("INCLUDE \"nothere.inc\"\nRET", options);
+    const result = assemble('INCLUDE "consts.inc"\nCALLF IOCS\nINCBIN "data.bin",1', options);
+    assert.deepEqual(result.issues, []);
+    assert.equal(hex(result.binary), "05E8FF0F0203");
+    assert.deepEqual(result.inputFiles.map(f => path.basename(f)).sort(), ["consts.inc", "data.bin", "main.asm"]);
+
+    // ファイルがないときはエラー。ホストがないときは、読めないだけなので警告にとどめる
+    const missing = lintAsm('INCLUDE "nothere.inc"\nRET', options);
     assert.equal(missing[0].code, "ASM060");
-    assert.equal(lintAsm("INCLUDE \"x.inc\"")[0].severity, "warning");
+    assert.equal(lintAsm('INCLUDE "x.inc"')[0].severity, "warning");
   });
 
   it("reports what is undefined in an EQU without calling it circular", () => {
@@ -225,9 +449,9 @@ describe("SC62015 assembler", () => {
   });
 
   it("gives a label on an ORG line the address before, as e500asm does", () => {
-    const r = assemble("        ORG $B8000\n        NOP\nhere:   ORG $B9000\n        NOP\n");
-    assert.equal(r.labels.get("HERE"), 0xb8001);
-    assert.equal(Number(r.symbols.get("HERE")), 0xb8001);
+    const result = assemble("        ORG $B8000\n        NOP\nhere:   ORG $B9000\n        NOP\n");
+    assert.equal(result.labels.get("HERE"), 0xb8001);
+    assert.equal(Number(result.symbols.get("HERE")), 0xb8001);
   });
 
   it("works values out that come right once the names are known, and says which do not", () => {
@@ -239,16 +463,22 @@ describe("SC62015 assembler", () => {
   });
 
   it("takes 7-bit characters as they are, and others as numbers", () => {
-    reject("DB \"ｱ\"", "ASM040", "そのまま書けません");
-    golden("DB \"A\\xB1\"", "41B1");
+    reject('DB "ｱ"', "ASM040", "そのまま書けません");
+    golden('DB "A\\xB1"', "41B1");
   });
 
   it("refuses a near call of a label in another segment, the lowest one too", () => {
     const issues = lintAsm("ORG $20000\nCALL low\nORG $100\nlow: RET");
-    assert.ok(issues.some(i => /64 KiB/.test(i.message)), JSON.stringify(issues));
+    assert.ok(
+      issues.some(i => /64 KiB/.test(i.message)),
+      JSON.stringify(issues),
+    );
   });
 
   it("says that a define is not a number", () => {
-    assert.deepEqual(lintAsm("        NOP\n", { defines: { X: "a" as unknown as number } }).map(i => i.code), ["ASM030"]);
+    assert.deepEqual(
+      lintAsm("        NOP\n", { defines: { X: "a" as unknown as number } }).map(i => i.code),
+      ["ASM030"],
+    );
   });
 });

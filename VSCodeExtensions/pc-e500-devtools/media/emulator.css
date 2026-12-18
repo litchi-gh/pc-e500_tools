@@ -1,3 +1,6 @@
+/* エミュレータのパネル（media/emulator.js）の見た目。HTML は src/emu/panel.ts。
+   色は VS Code のテーマの変数を使い、ケースと液晶の中身は canvas に描く。 */
+
 body {
   margin: 0;
   padding: 0 12px 16px;
@@ -7,6 +10,7 @@ body {
   background: var(--vscode-editor-background);
 }
 
+/* 上の操作の列。下へ流しても、上に残す。 */
 .bar {
   position: sticky;
   top: 0;
@@ -18,14 +22,36 @@ body {
   background: var(--vscode-editor-background);
   flex-wrap: wrap;
 }
-.title { font-weight: 600; }
-.status { opacity: 0.85; margin-right: 10px; }
-.status.running::before { content: "● "; color: var(--vscode-testing-iconPassed, #3c3); }
-.status.stopped::before { content: "■ "; color: var(--vscode-debugIcon-pauseForeground, #c93); }
-.spacer { flex: 1; }
-.check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.title {
+  font-weight: 600;
+}
+.status {
+  opacity: 0.85;
+  margin-right: 10px;
+}
 
-button, select {
+/* 動いているか止まっているかを、色と印で見せる。 */
+.status.running::before {
+  content: "● ";
+  color: var(--vscode-testing-iconPassed, #3c3);
+}
+.status.stopped::before {
+  content: "■ ";
+  color: var(--vscode-debugIcon-pauseForeground, #c93);
+}
+.spacer {
+  flex: 1;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+/* ボタンと選ぶ欄 */
+button,
+select {
   font: inherit;
   color: var(--vscode-button-secondaryForeground);
   background: var(--vscode-button-secondaryBackground);
@@ -34,13 +60,29 @@ button, select {
   padding: 3px 10px;
   cursor: pointer;
 }
-button:hover:not(:disabled) { background: var(--vscode-button-secondaryHoverBackground); }
-button:disabled { opacity: 0.5; cursor: default; }
-#run, #start { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
-#run:hover, #start:hover { background: var(--vscode-button-hoverBackground); }
-select { padding: 2px 4px; }
+button:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
-/* The whole machine, drawn as the emulator draws it; it keeps its proportions. */
+/* いちばん使うボタンは目立たせる。 */
+#run,
+#start {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+#run:hover,
+#start:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+select {
+  padding: 2px 4px;
+}
+
+/* 本体の全体。エミュレータと同じ見た目を canvas に描く。縦横の比は変えない。 */
 .stage {
   position: relative;
   max-width: 1200px;
@@ -52,7 +94,13 @@ select { padding: 2px 4px; }
   outline: none;
   touch-action: none;
 }
-#device:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; border-radius: 14px; }
+#device:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+/* 本体が動いていないときに、ケースの上へ重ねる案内 */
 .empty {
   position: absolute;
   inset: 0;
@@ -65,9 +113,17 @@ select { padding: 2px 4px; }
   color: #fff;
   border-radius: 14px;
 }
-.empty[hidden] { display: none; }
+.empty[hidden] {
+  display: none;
+}
 
-.paste { display: flex; gap: 6px; margin-top: 12px; max-width: 1200px; }
+/* 文字をまとめて送る欄 */
+.paste {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  max-width: 1200px;
+}
 .paste textarea {
   flex: 1;
   font-family: var(--vscode-editor-font-family);
@@ -77,11 +133,25 @@ select { padding: 2px 4px; }
   padding: 4px;
   resize: vertical;
 }
-.hint { opacity: 0.7; font-size: 0.9em; max-width: 1200px; }
 
-/* Variables and watches, under the machine. */
-.inspect { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; max-width: 1200px; }
-.inspect[hidden] { display: none; }
+/* 使い方の説明 */
+.hint {
+  opacity: 0.7;
+  font-size: 0.9em;
+  max-width: 1200px;
+}
+
+/* 本体の下の、変数とウォッチ */
+.inspect {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  max-width: 1200px;
+}
+.inspect[hidden] {
+  display: none;
+}
 .inspect .pane {
   flex: 1 1 320px;
   min-width: 0;
@@ -90,18 +160,67 @@ select { padding: 2px 4px; }
   border-radius: 8px;
   padding: 8px 10px;
 }
-.inspect h2 { font-size: 1em; margin: 0 0 6px; }
-.tree { max-height: 320px; overflow: auto; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 13px); }
-.tree details > summary { cursor: pointer; list-style: revert; }
-.tree details.group > summary { font-family: var(--vscode-font-family); font-weight: 600; margin: 4px 0 2px; }
-.tree details details { margin-left: 14px; }
-.tree .row { display: flex; gap: 8px; align-items: baseline; padding: 1px 0 1px 14px; }
-.tree details > summary .name, .tree .row .name { color: var(--vscode-debugTokenExpression-name, #9cdcfe); min-width: 6em; }
-.tree .value { color: var(--vscode-debugTokenExpression-value, inherit); word-break: break-all; flex: 1; white-space: pre-wrap; }
-.tree details > summary .name { display: inline-block; margin-right: 8px; }
-.tree .error { color: var(--vscode-errorForeground, #f48771); font-family: var(--vscode-font-family); }
-.tree .hint { opacity: 0.7; font-family: var(--vscode-font-family); padding: 2px 0; }
-.tree .remove { min-width: 0; padding: 0 6px; line-height: 1.2; }
+.inspect h2 {
+  font-size: 1em;
+  margin: 0 0 6px;
+}
+
+/* 変数とウォッチの値の一覧 */
+.tree {
+  max-height: 320px;
+  overflow: auto;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size, 13px);
+}
+.tree details > summary {
+  cursor: pointer;
+  list-style: revert;
+}
+.tree details.group > summary {
+  font-family: var(--vscode-font-family);
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+.tree details details {
+  margin-left: 14px;
+}
+.tree .row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 1px 0 1px 14px;
+}
+.tree details > summary .name,
+.tree .row .name {
+  color: var(--vscode-debugTokenExpression-name, #9cdcfe);
+  min-width: 6em;
+}
+.tree .value {
+  color: var(--vscode-debugTokenExpression-value, inherit);
+  word-break: break-all;
+  flex: 1;
+  white-space: pre-wrap;
+}
+.tree details > summary .name {
+  display: inline-block;
+  margin-right: 8px;
+}
+.tree .error {
+  color: var(--vscode-errorForeground, #f48771);
+  font-family: var(--vscode-font-family);
+}
+.tree .hint {
+  opacity: 0.7;
+  font-family: var(--vscode-font-family);
+  padding: 2px 0;
+}
+.tree .remove {
+  min-width: 0;
+  padding: 0 6px;
+  line-height: 1.2;
+}
+
+/* ウォッチの式を足す欄 */
 #watchInput {
   width: 100%;
   box-sizing: border-box;
@@ -112,9 +231,22 @@ select { padding: 2px 4px; }
   border: 1px solid var(--vscode-input-border, transparent);
   padding: 4px;
 }
-.varsnote { font-size: 0.92em; opacity: 0.85; margin-top: 4px; }
-.varsnote:empty { display: none; }
-.varsnote.error { color: var(--vscode-errorForeground, #f48771); opacity: 1; }
+
+/* 書き換えの結果やエラーの知らせ。なければ隠す。 */
+.varsnote {
+  font-size: 0.92em;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+.varsnote:empty {
+  display: none;
+}
+.varsnote.error {
+  color: var(--vscode-errorForeground, #f48771);
+  opacity: 1;
+}
+
+/* 値をダブルクリックしたときの入力欄 */
 .valueinput {
   width: 100%;
   box-sizing: border-box;

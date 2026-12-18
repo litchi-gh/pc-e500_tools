@@ -1,46 +1,151 @@
-// The page of the dot editor (media/lcd.js works it).
+// ドットエディタのページの HTML。動きは media/lcd.js が受け持ち、ここのボタンを data-tool と data-act で見分ける。
 import { isEnglish, L } from "../l10n";
 
+/**
+ * 18×18 の枠に描いたアイコンを返す。
+ * @param shapes SVG の図形。
+ * @returns svg 要素。
+ */
 const icon = (shapes: string): string => `<svg viewBox="0 0 18 18" aria-hidden="true">${shapes}</svg>`;
 
+/**
+ * 左に縦に並ぶボタンを返す。上から、描く道具、範囲への操作、文字にしてコピー。
+ * @param sprite キャラクタ用の操作（縁取り、透明を消灯にする）も入れるか。
+ * @returns button と hr の並び。
+ */
 function tools(sprite: boolean): string {
-  const tool = (name: string, title: string, shapes: string): string => `<button data-tool="${name}" title="${title}" aria-label="${title}">${icon(shapes)}</button>`;
-  const act = (name: string, title: string, shapes: string): string => `<button data-act="${name}" title="${title}" aria-label="${title}">${icon(shapes)}</button>`;
+  /**
+   * 描く道具のボタン（押すと選ばれたままになる）。
+   * @param name 道具の名前（data-tool）。
+   * @param title 説明。キーの名前も書く。
+   * @param shapes アイコンの図形。
+   * @returns button 要素。
+   */
+  const tool = (name: string, title: string, shapes: string): string =>
+    `<button data-tool="${name}" title="${title}" aria-label="${title}">${icon(shapes)}</button>`;
+  /**
+   * 1 回の操作のボタン。
+   * @param name 操作の名前（data-act）。
+   * @param title 説明。キーの名前も書く。
+   * @param shapes アイコンの図形。
+   * @returns button 要素。
+   */
+  const act = (name: string, title: string, shapes: string): string =>
+    `<button data-act="${name}" title="${title}" aria-label="${title}">${icon(shapes)}</button>`;
+
   return [
     tool("pen", L("鉛筆（P）", "Pencil (P)"), `<path d="M3 15l1-4 8-8 3 3-8 8z"/><path d="M10.5 4.5l3 3"/>`),
-    tool("eraser", L("消しゴム（E）", "Eraser (E)"), `<path d="M6 15l-4-4 7-8 6 5-6 7z"/><path d="M5.5 7l6 5M6 15h9"/>`),
+    tool(
+      "eraser",
+      L("消しゴム（E）", "Eraser (E)"),
+      `<path d="M6 15l-4-4 7-8 6 5-6 7z"/><path d="M5.5 7l6 5M6 15h9"/>`,
+    ),
     tool("line", L("直線（L）", "Line (L)"), `<path d="M3 15L15 3"/>`),
-    tool("fill", L("塗りつぶし（F）", "Fill (F)"), `<path d="M3 9l6-6 6 6-6 6z"/><path class="solid" d="M4 9.5h10l-5 5z"/><path d="M16 12v3"/>`),
+    tool(
+      "fill",
+      L("塗りつぶし（F）", "Fill (F)"),
+      `<path d="M3 9l6-6 6 6-6 6z"/><path class="solid" d="M4 9.5h10l-5 5z"/><path d="M16 12v3"/>`,
+    ),
     tool("rect", L("四角（R）", "Box (R)"), `<rect x="2.5" y="4.5" width="13" height="9"/>`),
     tool("box", L("塗り四角（B）", "Filled box (B)"), `<rect class="solid" x="2.5" y="4.5" width="13" height="9"/>`),
     tool("oval", L("円（O）", "Ellipse (O)"), `<ellipse cx="9" cy="9" rx="6.5" ry="5"/>`),
     tool("disc", L("塗り円（D）", "Filled ellipse (D)"), `<ellipse class="solid" cx="9" cy="9" rx="6.5" ry="5"/>`),
-    tool("select", L("選択（S）", "Select (S)"), `<rect x="2.5" y="3.5" width="13" height="11" stroke-dasharray="2.5 2.5"/>`),
+    tool(
+      "select",
+      L("選択（S）", "Select (S)"),
+      `<rect x="2.5" y="3.5" width="13" height="11" stroke-dasharray="2.5 2.5"/>`,
+    ),
     tool("text", L("文字（T）", "Text (T)"), `<path d="M4 5V3.5h10V5M9 3.5v11M7 14.5h4"/>`),
     "<hr>",
-    act("copy", L("コピー（Ctrl+C）", "Copy (Ctrl+C)"), `<rect x="6" y="6" width="9" height="9"/><path d="M12 3H3v9"/>`),
-    act("paste", L("貼り付け（Ctrl+V）", "Paste (Ctrl+V)"), `<rect x="3.5" y="4" width="11" height="11.5"/><path d="M6.5 4V2.5h5V4M9 7v5M6.8 10L9 12.2 11.2 10"/>`),
-    act("flipH", L("左右反転（H）", "Flip horizontally (H)"), `<path d="M9 2v14" stroke-dasharray="2 2"/><path d="M7 5v8H2zM11 5v8h5z"/>`),
-    act("flipV", L("上下反転（V）", "Flip vertically (V)"), `<path d="M2 9h14" stroke-dasharray="2 2"/><path d="M5 7h8V2zM5 11h8v5z"/>`),
-    act("rotate", L("右に 90 度回す（選択した範囲）", "Rotate right by 90 degrees (the selection)"), `<path d="M14.5 9a5.5 5.5 0 1 1-2-4.2"/><path d="M13 1.5v3.8H9.2"/>`),
-    act("invert", L("点灯と消灯を反転（I）", "Invert (I)"), `<circle cx="9" cy="9" r="6"/><path class="solid" d="M9 3a6 6 0 0 1 0 12z"/>`),
-    act("left", L("左へ 1 ドット（選択がなければ全体を回す）", "Left by a dot (all of it goes round without a selection)"), `<path d="M15 9H3M7 5L3 9l4 4"/>`),
+    act(
+      "copy",
+      L("コピー（Ctrl+C）", "Copy (Ctrl+C)"),
+      `<rect x="6" y="6" width="9" height="9"/><path d="M12 3H3v9"/>`,
+    ),
+    act(
+      "paste",
+      L("貼り付け（Ctrl+V）", "Paste (Ctrl+V)"),
+      `<rect x="3.5" y="4" width="11" height="11.5"/><path d="M6.5 4V2.5h5V4M9 7v5M6.8 10L9 12.2 11.2 10"/>`,
+    ),
+    act(
+      "flipH",
+      L("左右反転（H）", "Flip horizontally (H)"),
+      `<path d="M9 2v14" stroke-dasharray="2 2"/><path d="M7 5v8H2zM11 5v8h5z"/>`,
+    ),
+    act(
+      "flipV",
+      L("上下反転（V）", "Flip vertically (V)"),
+      `<path d="M2 9h14" stroke-dasharray="2 2"/><path d="M5 7h8V2zM5 11h8v5z"/>`,
+    ),
+    act(
+      "rotate",
+      L("右に 90 度回す（選択した範囲）", "Rotate right by 90 degrees (the selection)"),
+      `<path d="M14.5 9a5.5 5.5 0 1 1-2-4.2"/><path d="M13 1.5v3.8H9.2"/>`,
+    ),
+    act(
+      "invert",
+      L("点灯と消灯を反転（I）", "Invert (I)"),
+      `<circle cx="9" cy="9" r="6"/><path class="solid" d="M9 3a6 6 0 0 1 0 12z"/>`,
+    ),
+    act(
+      "left",
+      L("左へ 1 ドット（選択がなければ全体を回す）", "Left by a dot (all of it goes round without a selection)"),
+      `<path d="M15 9H3M7 5L3 9l4 4"/>`,
+    ),
     act("right", L("右へ 1 ドット", "Right by a dot"), `<path d="M3 9h12M11 5l4 4-4 4"/>`),
     act("up", L("上へ 1 ドット", "Up by a dot"), `<path d="M9 15V3M5 7l4-4 4 4"/>`),
     act("down", L("下へ 1 ドット", "Down by a dot"), `<path d="M9 3v12M5 11l4 4 4-4"/>`),
-    act("clear", L("消す（Del。選択がなければ全体）", "Clear (Del; all of it without a selection)"), `<path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10"/>`),
-    ...(sprite ? [
-      act("outline", L("縁取り（点灯の周り 1 ドットを消灯にして、背景と分ける）", "Outline (the dots around become off, to stand out of the background)"), `<rect x="2.5" y="2.5" width="13" height="13" stroke-dasharray="2 2"/><rect class="solid" x="6" y="6" width="6" height="6"/>`),
-      act("opaque", L("透明をすべて消灯にする（背景を透かさない）", "All that is clear becomes off (nothing shows through)"), `<rect x="2.5" y="2.5" width="13" height="13"/><rect class="solid" x="6" y="6" width="6" height="6"/>`)
-    ] : []),
+    act(
+      "clear",
+      L("消す（Del。選択がなければ全体）", "Clear (Del; all of it without a selection)"),
+      `<path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10"/>`,
+    ),
+    ...(sprite
+      ? [
+          act(
+            "outline",
+            L(
+              "縁取り（点灯の周り 1 ドットを消灯にして、背景と分ける）",
+              "Outline (the dots around become off, to stand out of the background)",
+            ),
+            `<rect x="2.5" y="2.5" width="13" height="13" stroke-dasharray="2 2"/><rect class="solid" x="6" y="6" width="6" height="6"/>`,
+          ),
+          act(
+            "opaque",
+            L("透明をすべて消灯にする（背景を透かさない）", "All that is clear becomes off (nothing shows through)"),
+            `<rect x="2.5" y="2.5" width="13" height="13"/><rect class="solid" x="6" y="6" width="6" height="6"/>`,
+          ),
+        ]
+      : []),
     "<hr>",
-    act("db", L("DB の行としてコピー（縦 8 ドットずつ、ASM 用）", "Copy as DB lines (columns of 8 dots, for assembly)"), `<text x="2" y="12">DB</text><path d="M2 3h14M2 15h14"/>`),
-    act("gprint", L("GPRINT の行としてコピー（BASIC 用）", "Copy as GPRINT lines (for BASIC)"), `<text x="3" y="12">GP</text><path d="M2 3h14M2 15h14"/>`)
+    act(
+      "db",
+      L("DB の行としてコピー（縦 8 ドットずつ、ASM 用）", "Copy as DB lines (columns of 8 dots, for assembly)"),
+      `<text x="2" y="12">DB</text><path d="M2 3h14M2 15h14"/>`,
+    ),
+    act(
+      "gprint",
+      L("GPRINT の行としてコピー（BASIC 用）", "Copy as GPRINT lines (for BASIC)"),
+      `<text x="3" y="12">GP</text><path d="M2 3h14M2 15h14"/>`,
+    ),
   ].join("\n  ");
 }
 
-/** The whole page, for pictures or for sprites. `resource` gives the address of a file in media/. */
-export function lcdPage(kind: "lcd" | "spr", resource: (name: string) => string, cspSource: string, nonce: string): string {
+/**
+ * ページの HTML を返す。絵用とキャラクタ用で同じページを使い、要らないものは hidden にする。
+ * 外からは何も読み込まない（CSP は default-src 'none'。スクリプトは nonce 付きだけ）。
+ * @param kind 絵（lcd）か、キャラクタ（spr）か。
+ * @param resource media の中のファイルの名前から、ページで使うアドレスを作る関数。
+ * @param cspSource ウェブビューの中のファイルを表す、CSP の値。
+ * @param nonce スクリプトを許す印。ページを作るたびに変える。
+ * @returns HTML。
+ */
+export function lcdPage(
+  kind: "lcd" | "spr",
+  resource: (name: string) => string,
+  cspSource: string,
+  nonce: string,
+): string {
   const sprite = kind === "spr";
   return `<!DOCTYPE html>
 <html data-kind="${kind}" lang="${isEnglish() ? "en" : "ja"}"><head><meta charset="UTF-8">

@@ -413,7 +413,7 @@ flowchart TD
 
 ### BASIC の変数の形を足す
 
-`parseVariables` の `sections` と `switch`。`Place`（場所、長さ、型）を付けると書き換えられます。`basic.test.ts` に、エミュレータから取ったバイト列を足します。
+`parseVariables` の区画の一覧と、`readVariable` の `switch`。`Place`（場所、長さ、型）を付けると書き換えられます。`basic.test.ts` に、エミュレータから取ったバイト列を足します。
 
 ### 新しい ROM で確かめる
 

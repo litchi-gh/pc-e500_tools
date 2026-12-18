@@ -108,6 +108,8 @@ npm run package
 
 拡張を VS Code で開いて `F5` を押すと、開発用の VS Code が起動します。
 
+動画のひな形 `skills/pc-e500/scripts/record_video.js` の表示シンボルの字（`LABELS`）は、`node scripts/video-labels.js` で作り直します。`media/emulator.js` と同じ描き方で、ヘッドレスの Chrome に描かせます。表示シンボルの字、ガラス、ひな形の枠の置き方を変えたときに動かします。
+
 ### ビルドの順番
 
 ```mermaid
@@ -266,6 +268,20 @@ node --test --test-name-pattern "PRE" out/test/asm.test.js
 | `src/debug` | `dap.test`、`basicDap.test` |
 | `inc/` | `iocs.test`、`project.test` |
 | `package.json` | 開発用の VS Code（`F5`）で、設定とメニューを見る |
+
+### ソースの書き方
+
+字下げや折り返しは道具が決めます。直したあとに、リポジトリのフォルダで打ちます。
+
+| 対象 | コマンド | 決まりの場所 |
+|---|---|---|
+| TypeScript、JavaScript、CSS | `npx prettier@3 --write <ファイル>` | `.prettierrc.json`、`.prettierignore` |
+| C# | `dotnet format whitespace <csproj>` | `.editorconfig` |
+
+- 1 行は 120 桁まで。1 行に 1 文、宣言は 1 つずつ書きます。
+- クラス、型、関数、メソッドには、日本語のドキュメントコメントを付けます（C# は XML、TypeScript と JavaScript は JSDoc、Python は docstring）。役目のほかに、単位、範囲、失敗したときの動きを書きます。
+- 整形すると読みにくくなる表には `// prettier-ignore` を付け、行と列をそろえて書きます。
+- アセンブリ（`.asm`、`.inc`）と BASIC は、桁をそろえて手で書きます。
 
 ## 9.5 版と配布
 

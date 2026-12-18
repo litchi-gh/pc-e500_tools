@@ -12,13 +12,13 @@
     .j { font-size: 10px; fill: #B7791F; font-weight: 700; }
     .m { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 13px; }
     .ms { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 11px; }
-    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #24351D; }
+    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #304A3C; }
   </style>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7B8794"/></marker></defs>
   <rect x="0.5" y="0.5" width="979" height="419" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
   <text x="24" y="34" class="h">画面のシンボル</text>
   <text x="24" y="56" class="sub">上の 1 行がシンボル、下が 4 行 × 40 文字（1 文字は 5 × 7 ドット）</text>
-  <rect x="60" y="120" width="860" height="200" rx="8" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="60" y="120" width="860" height="200" rx="8" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="90" y="158" class="ms" xml:space="preserve">BUSY</text>
   <text x="150" y="158" class="ms" xml:space="preserve">DBL</text>
   <text x="200" y="158" class="ms" xml:space="preserve">RUN</text>
@@ -34,13 +34,13 @@
   <text x="680" y="158" class="ms" xml:space="preserve">小文字</text>
   <text x="760" y="158" class="ms" xml:space="preserve">E</text>
   <text x="800" y="158" class="ms" xml:space="preserve">BATT</text>
-  <rect x="80" y="172" width="820" height="30" rx="3" fill="#C9DA9C" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="80" y="172" width="820" height="30" rx="3" fill="#BCD2AE" stroke="#4C6651" stroke-width="1.2"/>
   <text x="94" y="192" class="s">1 行目（40 文字）</text>
-  <rect x="80" y="207" width="820" height="30" rx="3" fill="#C9DA9C" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="80" y="207" width="820" height="30" rx="3" fill="#BCD2AE" stroke="#4C6651" stroke-width="1.2"/>
   <text x="94" y="227" class="s">2 行目（40 文字）</text>
-  <rect x="80" y="242" width="820" height="30" rx="3" fill="#C9DA9C" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="80" y="242" width="820" height="30" rx="3" fill="#BCD2AE" stroke="#4C6651" stroke-width="1.2"/>
   <text x="94" y="262" class="s">3 行目（40 文字）</text>
-  <rect x="80" y="277" width="820" height="30" rx="3" fill="#C9DA9C" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="80" y="277" width="820" height="30" rx="3" fill="#BCD2AE" stroke="#4C6651" stroke-width="1.2"/>
   <text x="94" y="297" class="s">4 行目（40 文字）</text>
   <line x1="190" y1="128" x2="190" y2="104" stroke="#7B8794" stroke-width="1.4"/>
   <rect x="60" y="78" width="240" height="26" rx="6" fill="#E8F1FC" stroke="#2F6DB5" stroke-width="1.2"/>

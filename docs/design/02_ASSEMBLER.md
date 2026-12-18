@@ -430,7 +430,7 @@ flowchart TD
 
 例として、ある命令に `(m),n` の形を足すとします。
 
-1. `InstructionEncoder.cs` の `Unary` か `Binary` に条件を足し、`Emit` → `Mem` → `Immediate` の順に出す。内部 RAM は必ず `Mem` で出す（PRE の決定に使う）。
+1. `InstructionEncoder.cs` の、オペランドが 1 つなら `Unary`、2 つなら `Binary` から呼ぶ命令の種類ごとのメソッド（`AbsoluteBranch`、`MoveRegister`、`Arithmetic` など）に条件を足し、`Emit` → `Mem` → `Immediate` の順に出す。内部 RAM は必ず `Mem` で出す（PRE の決定に使う）。
 2. `tests/E500Assembler.Tests/Program.cs` に golden vector を足す。バイト列は命令表（`docs/analysis/02_CPU.md`）から起こし、プログラムの出力をコピーしない。
 3. 受け付けてはいけない形を `Reject` に足す。
 4. `Decoder.cs` の `switch` にデコードを足し、逆アセンブラのテストを動かす。
@@ -462,7 +462,7 @@ flowchart TD
 
 ### 演算子を足す
 
-1. `Expression.Binary` の `op` の切り出し（2 文字の演算子は先に見る）、優先順位の表、計算の `switch`。
+1. `Expression.NextOperator` の演算子の切り出し（2 文字の演算子は先に見る）、`Expression.Binary` の優先順位の表と計算の `switch`。
 2. `expression.ts` も同じ順に。`bigint` では `left << right` が 64 ビットを超えるので、`BigInt.asIntN(64, …)` で切る。
 3. 拡張の文法の `operators`。
 

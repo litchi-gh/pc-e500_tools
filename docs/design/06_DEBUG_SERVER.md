@@ -169,6 +169,7 @@ sequenceDiagram
 | `disassemble` | `address` `count` `before` | 逆アセンブル |
 | `key` / `tap` / `type` / `releaseKeys` | `name` `down` / `text` | キー |
 | `screen` | − | 液晶の点、シンボル、文字 |
+| `scan` | − | 前に読んでから、液晶の走査で行が選ばれたときに点いていた割合（実機に近い残像に使う） |
 | `frames.on` | `on` | 画面の通知を送るか |
 | `mode` | − | BUSY、RUN、PRO |
 | `area` / `reserve` | `size` | 機械語エリアの場所、確保 |
@@ -178,7 +179,9 @@ sequenceDiagram
 | `disk.mount` / `disk.status` | `folder` `readOnly` | CE-140F の X: |
 | `status` | − | 実行中か、サイクル数 |
 
-通知は `ready`（準備完了）、`frame`（画面）、`stopped`（理由とアドレス）、`continued`、`output`（記録）、`fatal`（続けられないエラー）です。
+通知は `ready`（準備完了）、`frame`（画面。点の濃さ `shade` と走査の割合 `scan` は、点と違うときだけ付く）、`stopped`（理由とアドレス）、`continued`、`output`（記録）、`fatal`（続けられないエラー）です。
+
+止まったときの `frame` と `screen` では、書いたばかりの点も、今の点いているか消えているかで出します。`shade` に途中の濃さを入れるのは、続けて 4 回（約 1/15 秒）途中の濃さだった点、つまり点滅で灰色に見せている点だけです（`Machine.StillShade`）。`scan` は付けません。動いている間の値のまま送ると、次の `frame` が来ないので、書いたばかりの文字が薄いまま残るためです。
 
 ### 応答の中身
 
@@ -189,6 +192,7 @@ sequenceDiagram
 | `registers` `setRegister` | `A IL BA I X Y U S P F`、`off` `halt` `fault` `cycles` |
 | `callstack` | 古いほうから `site`（呼んだ所）`target`（行き先）`sp`（積んだ後の S）`interrupt` |
 | `screen` | `pixels` `symbols` `text`（40 × 4 の文字） |
+| `scan` | `scan`（1 点 1 バイト、0〜255、base64）。`e500_pixels_scan` のない古いコアでは `null` |
 | `area` | `start` `size`、RAM の準備ができていなければ `null` |
 | `reserve` | `start` `size` `screen` |
 | `call` | `returnAddress` |
@@ -259,6 +263,8 @@ sequenceDiagram
 | `e500_debug_call` | リターンアドレスを積んで飛ぶ |
 | `e500_debug_halt` | CPU の停止状態 |
 | `e500_debug_write_imem` | 内部 RAM の書き換え |
+
+`e500_pixels_duty`（灰色）と `e500_pixels_scan`（実機に近い残像）は、ない DLL では使いません。
 
 デバッグ用の関数がない古い DLL は、`Native.cs` が起動のときに断ります。調べるのは `e500_debug_run` `_step` `_frames` `_call` `_halt` `_watch_reads` と `e500_set_reg` です。`e500_debug_write_imem` だけは使ったときに「新しいコアが要る」というエラーにします。
 

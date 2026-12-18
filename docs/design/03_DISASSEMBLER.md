@@ -226,7 +226,7 @@ CE-140F の形式では、先頭の 5 バイト、終わりの 5 バイト、長
 
 ### 出力の形を変える
 
-`Disassembler.Disassemble` だけを直します。`Source` は ASM として読めるものでなければなりません（テストの `RoundTrip` がアセンブルし直します）。`e500dbg` は `Lines` だけを使うので、影響しません。
+`Disassembler.cs` の `AppendHeader`（先頭のコメントと `ORG`）か `AppendLine`（1 行の形）だけを直します。`Source` は ASM として読めるものでなければなりません（テストの `RoundTrip` がアセンブルし直します）。`e500dbg` は `Lines` だけを使うので、影響しません。
 
 ### 気をつけること
 

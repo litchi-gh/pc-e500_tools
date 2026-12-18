@@ -1,4 +1,4 @@
-// The explanation shown for a word in an assembly source.
+// アセンブリのソースの語の上に出す説明（ホバー）。文は asm/ の表から作り、ここでは Markdown にする。
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { Definition } from "./asm/definition";
@@ -7,9 +7,20 @@ import { Command, commandLines, commandNamed, commandsAt, literal } from "./asm/
 import { DIRECTIVE_INFO, formLines, INSTRUCTIONS, legend } from "./asm/instructions";
 import { AsmNames } from "./definitionProvider";
 import { L } from "./l10n";
+import { samePath } from "./samePath";
 
+/**
+ * Markdown の記号になる文字の前に \ を付ける。
+ * @param s そのまま表示したい文。
+ * @returns Markdown の文。
+ */
 const escape = (s: string): string => s.replace(/[\\[\]*_<>|]/g, "\\$&");
 
+/**
+ * 命令の説明を作る：何をするか、動作、使える形、変わるフラグ。
+ * @param name 命令（大文字。INSTRUCTIONS にあるもの）。
+ * @returns 説明。
+ */
 export function instructionMarkdown(name: string): vscode.MarkdownString {
   const i = INSTRUCTIONS[name];
   const doc = new vscode.MarkdownString();
@@ -22,6 +33,11 @@ export function instructionMarkdown(name: string): vscode.MarkdownString {
   return doc;
 }
 
+/**
+ * 疑似命令の説明を作る：何をするかと、書き方の例。
+ * @param name 疑似命令（大文字。DIRECTIVE_INFO にあるもの）。
+ * @returns 説明。
+ */
 export function directiveMarkdown(name: string): vscode.MarkdownString {
   const d = DIRECTIVE_INFO[name];
   const doc = new vscode.MarkdownString();
@@ -30,9 +46,18 @@ export function directiveMarkdown(name: string): vscode.MarkdownString {
   return doc;
 }
 
+/**
+ * 1 バイトの数を、末尾に h を付けた 2 桁の 16 進にする。
+ * @param n 数（0〜255）。
+ * @returns 「0Fh」のような文字列。
+ */
 const hexByte = (n: number): string => n.toString(16).toUpperCase().padStart(2, "0") + "h";
 
-/** An IOCS call: what it does, takes and gives. */
+/**
+ * IOCS か FCS の呼び出しの説明を作る：定数、何をするか、引数、戻り値。
+ * @param c 呼び出し。
+ * @returns 説明。
+ */
 export function commandMarkdown(c: Command): vscode.MarkdownString {
   const doc = new vscode.MarkdownString();
   doc.appendCodeblock(`${c.constant} EQU $${hexByte(c.number).slice(0, 2)}`, "pc-e500-asm");
@@ -40,37 +65,83 @@ export function commandMarkdown(c: Command): vscode.MarkdownString {
   return doc;
 }
 
+/** アセンブリのソースの説明を VS Code に渡す。 */
 export class AsmHoverProvider implements vscode.HoverProvider {
+  /** @param names ソースで使える名前の一覧。 */
   constructor(private readonly names: AsmNames) {}
 
-  async provideHover(document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken): Promise<vscode.Hover | undefined> {
+  /**
+   * カーソルの下の語の説明を返す。
+   * @param document ソース。
+   * @param position カーソルの位置。
+   * @param token 取り消しの知らせ。
+   * @returns 説明。説明するものがなければ undefined。
+   */
+  async provideHover(
+    document: vscode.TextDocument,
+    position: vscode.Position,
+    token: vscode.CancellationToken,
+  ): Promise<vscode.Hover | undefined> {
     const text = document.lineAt(position.line).text;
-    // The number in "MV IL,$42" before CALLF IOCS.
+
+    // CALLF IOCS の前の「MV IL,$42」の数。
     const number = /^\s*(?:[A-Za-z_.][\w.]*\s*:)?\s*MV\s+IL\s*,\s*([\w$&]+)/i.exec(text);
     if (number) {
-      const start = number[0].length - number[1].length, value = literal(number[1]);
-      if (value !== undefined && position.character >= start && position.character <= number[0].length) {
-        const lines = Array.from({ length: Math.min(document.lineCount, position.line + 9) }, (_, n) => document.lineAt(n).text);
-        if (!lines.slice(position.line).some(l => /\bCALLF\b/i.test(l))) return undefined;
-        const found = commandsAt(lines, position.line, value);
-        return found.length === 0 ? undefined : new vscode.Hover(found.map(commandMarkdown), new vscode.Range(position.line, start, position.line, number[0].length));
+      const end = number[0].length;
+      const start = end - number[1].length;
+      const value = literal(number[1]);
+      if (value !== undefined && position.character >= start && position.character <= end) {
+        return numberHover(document, new vscode.Range(position.line, start, position.line, end), value);
       }
     }
+
     const at = asmWordAt(text, position.character);
     if (!at) return undefined;
     const range = new vscode.Range(position.line, at.start, position.line, at.end);
-    if (at.kind === "instruction") return new vscode.Hover(instructionMarkdown(at.name), range);
-    if (at.kind === "directive") return new vscode.Hover(directiveMarkdown(at.name), range);
-    if (at.kind === "register") return new vscode.Hover(new vscode.MarkdownString(escape(`${at.name}: ${registerText(at.name)}`)), range);
+    switch (at.kind) {
+      case "instruction":
+        return new vscode.Hover(instructionMarkdown(at.name), range);
+      case "directive":
+        return new vscode.Hover(directiveMarkdown(at.name), range);
+      case "register":
+        return new vscode.Hover(new vscode.MarkdownString(escape(`${at.name}: ${registerText(at.name)}`)), range);
+    }
+
+    // プログラムの名前：iocs.inc の定数なら呼び出しの説明、ほかは定義の内容と場所。
     const call = commandNamed(at.name);
     if (call) return new vscode.Hover(commandMarkdown(call), range);
-    const d: Definition | undefined = (await this.names.all(document, token)).get(at.name.toUpperCase())?.[0];
-    if (!d) return undefined;
-    const here = d.file.toLowerCase() === path.resolve(document.uri.fsPath).toLowerCase();
-    const doc = new vscode.MarkdownString();
-    doc.appendCodeblock(d.value !== undefined ? `${d.name} EQU ${d.value}` : `${d.name}:`, "pc-e500-asm");
-    if (d.comment) doc.appendText(d.comment + "\n\n");
-    doc.appendText(here ? L(`${d.line + 1} 行`, `Line ${d.line + 1}`) : `${path.basename(d.file)}:${d.line + 1}`);
-    return new vscode.Hover(doc, range);
+    const definition = (await this.names.all(document, token)).get(at.name.toUpperCase())?.[0];
+    return definition && new vscode.Hover(definitionMarkdown(definition, document), range);
   }
+}
+
+/**
+ * 「MV IL,数」の数が表す呼び出しの説明を作る。
+ * @param document ソース。
+ * @param range 数の範囲。
+ * @param value 数の値。
+ * @returns 説明。8 行先までに CALLF がないか、その番号の呼び出しがなければ undefined。
+ */
+function numberHover(document: vscode.TextDocument, range: vscode.Range, value: number): vscode.Hover | undefined {
+  const { line } = range.start;
+  const lines = Array.from({ length: Math.min(document.lineCount, line + 9) }, (_, n) => document.lineAt(n).text);
+  if (!lines.slice(line).some(code => /\bCALLF\b/i.test(code))) return undefined;
+  const found = commandsAt(lines, line, value);
+  return found.length === 0 ? undefined : new vscode.Hover(found.map(commandMarkdown), range);
+}
+
+/**
+ * ラベルか定数の説明を作る：定義、その行のコメント、定義の場所。
+ * @param definition 定義。
+ * @param document 説明を出すソース。定義が同じファイルなら、ファイル名を省く。
+ * @returns 説明。
+ */
+function definitionMarkdown(definition: Definition, document: vscode.TextDocument): vscode.MarkdownString {
+  const { file, line, name, value, comment } = definition;
+  const here = samePath(file, document.uri.fsPath);
+  const doc = new vscode.MarkdownString();
+  doc.appendCodeblock(value !== undefined ? `${name} EQU ${value}` : `${name}:`, "pc-e500-asm");
+  if (comment) doc.appendText(comment + "\n\n");
+  doc.appendText(here ? L(`${line + 1} 行`, `Line ${line + 1}`) : `${path.basename(file)}:${line + 1}`);
+  return doc;
 }
