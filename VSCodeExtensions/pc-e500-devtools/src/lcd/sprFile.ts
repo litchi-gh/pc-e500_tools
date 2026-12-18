@@ -1,45 +1,80 @@
-// Sprites (.spr), as inc/sprite.inc draws them: width, height/8, frames and flags (1 = with
-// a mask), then the frames. A frame has a row of bytes for every 8 dots down, left to
-// right, bit 0 at the top; with a mask there are two bytes a column, the mask first (1
-// where the sprite is drawn) and then the dots.
+// キャラクタのファイル（.spr）。inc/sprite.inc が描く形。
+// 先頭の 4 バイトは、幅、高さ/8、コマ数、フラグ（1 = マスクあり）。そのあとにコマが並ぶ。
+// 1 コマは、縦 8 ドットの段ごとに、左から 1 桁 1 バイト（ビット 0 が上）。マスクがあるときは 1 桁が 2 バイトで、
+// マスク（描くところが 1）、絵の順。
+
+/** ヘッダーの長さ（バイト）。 */
 export const SPR_HEADER = 4;
+/** 幅の上限（ドット）。 */
 export const MAX_WIDTH = 64;
+/** 縦 8 ドットの段の数の上限（高さ 32 ドット）。 */
 export const MAX_ROWS = 4;
+/** コマ数の上限。 */
 export const MAX_FRAMES = 255;
 
-/** A dot of a sprite: what is under it stays, or it is put on or off. */
-export const CLEAR = 0, ON = 1, OFF = 2;
+/** ドットの値: 透明（下の絵が残る）。 */
+export const CLEAR = 0;
+/** ドットの値: 点灯にする。 */
+export const ON = 1;
+/** ドットの値: 消灯にする（下の絵を隠す）。マスクのあるキャラクタだけで使える。 */
+export const OFF = 2;
 
+/** キャラクタの絵。 */
 export interface Sprite {
-  /** 1-64. */
+  /** 幅（1〜64 ドット）。 */
   readonly width: number;
-  /** 8, 16, 24 or 32. */
+  /** 高さ（8、16、24、32 ドットのどれか）。 */
   readonly height: number;
+  /** マスクがあるか。なければ、点灯していないドットはすべて透明になる。 */
   readonly mask: boolean;
-  /** A byte a dot (CLEAR, ON, OFF), row by row. */
+  /** コマごとの絵。1 ドット 1 バイト（CLEAR、ON、OFF）で、上の行から順。 */
   readonly frames: readonly Uint8Array[];
 }
 
+/**
+ * すべて透明のキャラクタ（マスクあり）を作る。
+ * @param width 幅（ドット）。
+ * @param height 高さ（ドット）。
+ * @param frames コマ数。
+ * @returns 空のキャラクタ。
+ */
 export function emptySprite(width = 8, height = 8, frames = 1): Sprite {
   return { width, height, mask: true, frames: Array.from({ length: frames }, () => new Uint8Array(width * height)) };
 }
 
-/** Why a file is not a sprite, or the sprite. An empty file is an empty one of 8 x 8. */
+/**
+ * .spr のファイルを読む。
+ * @param bytes ファイルの中身。空のファイルは、8×8 の空のキャラクタとして読む。
+ * @returns キャラクタ。ヘッダーの値か、ファイルの大きさが合わなければ undefined。
+ */
 export function decodeSpr(bytes: Uint8Array): Sprite | undefined {
   if (bytes.length === 0) return emptySprite();
   if (bytes.length < SPR_HEADER) return undefined;
   const [width, rows, count, flags] = bytes;
   if (width < 1 || width > MAX_WIDTH || rows < 1 || rows > MAX_ROWS || count < 1 || flags > 1) return undefined;
-  const mask = flags === 1, step = mask ? 2 : 1, size = width * rows * step;
+
+  const mask = flags === 1;
+  const step = mask ? 2 : 1; // 1 桁のバイト数
+  const size = width * rows * step; // 1 コマのバイト数
   if (bytes.length !== SPR_HEADER + size * count) return undefined;
   const height = rows * 8;
-  const frames = Array.from({ length: count }, (_, n) => {
+  const frames = Array.from({ length: count }, (_, index) => {
     const dots = new Uint8Array(width * height);
-    for (let r = 0; r < rows; r++) {
+    for (let row = 0; row < rows; row++) {
       for (let x = 0; x < width; x++) {
-        const at = SPR_HEADER + n * size + (r * width + x) * step;
-        const bits = bytes[at + step - 1], covered = mask ? bytes[at] : bits;
-        for (let y = 0; y < 8; y++) dots[(r * 8 + y) * width + x] = (bits >> y) & 1 ? ON : (covered >> y) & 1 ? OFF : CLEAR;
+        const at = SPR_HEADER + index * size + (row * width + x) * step;
+        // 絵は 1 桁の最後のバイト。マスクがなければ、点灯のドットだけを描く。
+        const bits = bytes[at + step - 1];
+        const covered = mask ? bytes[at] : bits;
+        for (let bit = 0; bit < 8; bit++) {
+          let dot = CLEAR;
+          if ((bits >> bit) & 1) {
+            dot = ON;
+          } else if ((covered >> bit) & 1) {
+            dot = OFF;
+          }
+          dots[(row * 8 + bit) * width + x] = dot;
+        }
       }
     }
     return dots;
@@ -47,40 +82,74 @@ export function decodeSpr(bytes: Uint8Array): Sprite | undefined {
   return { width, height, mask, frames };
 }
 
+/**
+ * キャラクタを .spr のファイルにする。マスクがなければ、消灯のドットは透明と同じになる。
+ * @param sprite キャラクタ。
+ * @returns ファイルの中身。
+ */
 export function encodeSpr(sprite: Sprite): Uint8Array {
-  const { width, height, mask, frames } = sprite, rows = height / 8, step = mask ? 2 : 1;
-  const out = new Uint8Array(SPR_HEADER + width * rows * step * frames.length);
-  out.set([width, rows, frames.length, mask ? 1 : 0]);
-  frames.forEach((dots, n) => {
-    for (let r = 0; r < rows; r++) {
+  const { width, height, mask, frames } = sprite;
+  const rows = height / 8;
+  const step = mask ? 2 : 1; // 1 桁のバイト数
+  const bytes = new Uint8Array(SPR_HEADER + width * rows * step * frames.length);
+  bytes.set([width, rows, frames.length, mask ? 1 : 0]);
+  frames.forEach((dots, index) => {
+    for (let row = 0; row < rows; row++) {
       for (let x = 0; x < width; x++) {
-        let bits = 0, covered = 0;
-        for (let y = 0; y < 8; y++) {
-          const d = dots[(r * 8 + y) * width + x];
-          if (d !== CLEAR) covered |= 1 << y;
-          if (d === ON) bits |= 1 << y;
+        let bits = 0; // 絵
+        let covered = 0; // マスク
+        for (let bit = 0; bit < 8; bit++) {
+          const dot = dots[(row * 8 + bit) * width + x];
+          if (dot !== CLEAR) covered |= 1 << bit;
+          if (dot === ON) bits |= 1 << bit;
         }
-        const at = SPR_HEADER + (n * width * rows + r * width + x) * step;
-        if (mask) out[at] = covered;
-        out[at + step - 1] = bits;
+        const at = SPR_HEADER + (index * width * rows + row * width + x) * step;
+        if (mask) bytes[at] = covered;
+        bytes[at + step - 1] = bits;
       }
     }
   });
-  return out;
+  return bytes;
 }
 
-/** The sprite as its file would have it: without a mask, what is off is clear. */
+/**
+ * ファイルに保存したときの絵を返す。マスクがなければ、消灯のドットを透明に変える。
+ * @param sprite キャラクタ。
+ * @returns 変えたキャラクタ。マスクがあれば、渡したものをそのまま返す。
+ */
 export function withoutOff(sprite: Sprite): Sprite {
   return sprite.mask ? sprite : { ...sprite, frames: sprite.frames.map(f => f.map(d => (d === OFF ? CLEAR : d))) };
 }
 
-/** Whether what the editor sent can be a sprite. */
-export function isSprite(s: Sprite): boolean {
-  return Number.isInteger(s.width) && s.width >= 1 && s.width <= MAX_WIDTH && [8, 16, 24, 32].includes(s.height)
-    && s.frames.length >= 1 && s.frames.length <= MAX_FRAMES && s.frames.every(f => f.length === s.width * s.height);
+/**
+ * エディタのページから来た値が、キャラクタとして正しいか。
+ * @param sprite 調べる値。
+ * @returns 幅、高さ、コマ数が範囲の中で、どのコマの大きさも合っていれば true。
+ */
+export function isSprite(sprite: Sprite): boolean {
+  return (
+    Number.isInteger(sprite.width) &&
+    sprite.width >= 1 &&
+    sprite.width <= MAX_WIDTH &&
+    [8, 16, 24, 32].includes(sprite.height) &&
+    sprite.frames.length >= 1 &&
+    sprite.frames.length <= MAX_FRAMES &&
+    sprite.frames.every(f => f.length === sprite.width * sprite.height)
+  );
 }
 
+/**
+ * 同じキャラクタか。
+ * @param a 比べるキャラクタ。
+ * @param b 比べるキャラクタ。
+ * @returns 大きさ、マスク、コマ数、絵がすべて同じなら true。
+ */
 export function sameSprite(a: Sprite, b: Sprite): boolean {
-  return a.width === b.width && a.height === b.height && a.mask === b.mask && a.frames.length === b.frames.length
-    && a.frames.every((f, n) => f.every((d, i) => d === b.frames[n][i]));
+  return (
+    a.width === b.width &&
+    a.height === b.height &&
+    a.mask === b.mask &&
+    a.frames.length === b.frames.length &&
+    a.frames.every((f, n) => f.every((d, i) => d === b.frames[n][i]))
+  );
 }

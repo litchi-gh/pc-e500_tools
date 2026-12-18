@@ -1,10 +1,20 @@
+// BASIC の 1 行の文字列の扱い：文への分割と、文字列・コメントの塗りつぶし。
 import { Dialect } from "../core";
 
+/** 1 行の中の 1 つの文。 */
 export interface Segment {
+  /** 文の文字列（前後の空白もそのまま）。 */
   readonly text: string;
+  /** 行の本体（行番号の後ろ）の中の、文の始まりの位置。 */
   readonly offset: number;
 }
 
+/**
+ * 行を : で文に分ける。文字列と括弧の中の : では分けず、コメントが始まったらそこまでを見る。
+ * @param body 行の本体（行番号を除いたもの）。
+ * @param dialect BASIC の種類（コメントの始まりを決める）。
+ * @returns 文。最後の文にはコメントも含まれる。空の行でも 1 つ返る。
+ */
 export function splitStatements(body: string, dialect: Dialect): Segment[] {
   const result: Segment[] = [];
   let start = 0;
@@ -34,6 +44,12 @@ export function splitStatements(body: string, dialect: Dialect): Segment[] {
   return result;
 }
 
+/**
+ * 文字列（引用符も）とコメントを空白に置き換える。長さは変えないので、位置はそのまま使える。
+ * @param text 行の本体。
+ * @param dialect BASIC の種類（コメントの始まりを決める）。
+ * @returns 置き換えた文字列。
+ */
 export function maskStringsAndComments(text: string, dialect: Dialect): string {
   let result = "";
   let inString = false;
