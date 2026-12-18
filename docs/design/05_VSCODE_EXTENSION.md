@@ -290,7 +290,7 @@ offset     = controller*512 + page*64 + column
 | `inspector.ts` | 変数、レジスタ、ラベル、ウォッチの値。実行中も、スライスの合間に読む |
 | `asmValues.ts` | `[式]:2`、`(式)`、レジスタの読み書き（デバッガーと共用） |
 | `debugPanel.ts`、`ramLayout.ts` | デバッグ画面、メモリマップ |
-| `media/emulator.js` | 本体、液晶、キーを canvas に描く（エミュレータと同じ描き方） |
+| `media/emulator.js` | 本体、液晶、キーを canvas に描く（エミュレータと同じ描き方。ケースは ROM に合わせた機種のもの、残像は実機に近い残像） |
 
 ### 本体は 1 台（MachineHub）
 

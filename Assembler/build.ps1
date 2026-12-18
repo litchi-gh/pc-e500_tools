@@ -1,4 +1,6 @@
-# -Runtime linux-x64 and so on build for another system into app/<runtime>/.
+# Run the tests and build app/e500asm.exe. Needs the .NET 10 SDK.
+#   -TestOnly            tests only
+#   -Runtime linux-x64   and so on: build for another system into app/<runtime>/
 param([switch]$TestOnly, [string]$Runtime = 'win-x64')
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot

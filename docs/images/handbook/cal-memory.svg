@@ -12,7 +12,7 @@
     .j { font-size: 10px; fill: #B7791F; font-weight: 700; }
     .m { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 13px; }
     .ms { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 11px; }
-    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #24351D; }
+    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #304A3C; }
   </style>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7B8794"/></marker></defs>
   <rect x="0.5" y="0.5" width="979" height="469" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
@@ -23,9 +23,9 @@
   <rect x="656" y="60" width="300" height="390" rx="6" fill="#E6F6EC" stroke="#2F855A" stroke-width="1.2"/>
   <text x="806" y="88" class="b" text-anchor="middle">A〜Z（26 個）</text>
   <text x="806" y="108" class="s" text-anchor="middle">BASIC の変数 A〜Z と共通</text>
-  <rect x="360" y="60" width="260" height="390" rx="6" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="360" y="60" width="260" height="390" rx="6" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="490" y="88" class="b" text-anchor="middle">表示している数</text>
-  <rect x="390" y="104" width="200" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="390" y="104" width="200" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="580" y="124" class="lcd" xml:space="preserve" text-anchor="end">12.5</text>
   <rect x="220" y="170" width="74" height="26" rx="5" fill="#FFFFFF" stroke="#7B8794" stroke-width="1.2"/>
   <text x="257.0" y="188.0" class="m" xml:space="preserve" text-anchor="middle">X→M</text>

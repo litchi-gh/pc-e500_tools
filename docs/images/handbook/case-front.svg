@@ -12,14 +12,14 @@
     .j { font-size: 10px; fill: #B7791F; font-weight: 700; }
     .m { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 13px; }
     .ms { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 11px; }
-    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #24351D; }
+    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #304A3C; }
   </style>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7B8794"/></marker></defs>
   <rect x="0.5" y="0.5" width="979" height="589" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
   <text x="24" y="34" class="h">本体正面</text>
   <rect x="90" y="56" width="801.9000000000001" height="436.8" rx="14" fill="#FBFBFC" stroke="#52606D" stroke-width="2"/>
   <rect x="126.30000000000001" y="92.0" width="476.52000000000004" height="144.0" rx="8" fill="#F3F5F8" stroke="#7B8794" stroke-width="1.2"/>
-  <rect x="165.9" y="105.6" width="394.68" height="116.80000000000001" rx="6" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="165.9" y="105.6" width="394.68" height="116.80000000000001" rx="6" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <line x1="615.36" y1="88.0" x2="615.36" y2="460.0" stroke="#7B8794" stroke-width="1.4"/>
   <rect x="621.3" y="118.4" width="35.6" height="25.6" rx="4" fill="#F3F5F8" stroke="#7B8794" stroke-width="1.2"/>
   <rect x="664.2" y="118.4" width="35.6" height="25.6" rx="4" fill="#F3F5F8" stroke="#7B8794" stroke-width="1.2"/>

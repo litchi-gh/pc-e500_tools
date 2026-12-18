@@ -1,8 +1,13 @@
 #!/bin/sh
-# Installs the command e500, the VS Code extension and the PC-E500 emulator on Linux and macOS,
-# in the user's own folders; run again, it brings them up to date. ROMs and programs are kept.
+# Linux と macOS に、コマンド e500、VS Code の拡張機能、PC-E500 のエミュレータを入れる。
+# 入れる先は利用者のフォルダの中だけ。もう一度実行すると新しくなり、ROM とプログラムは残る。
 #
 #   sh install.sh [--rom FILE] [--vscode] [--no-emulator] [--vsix FILE] [--emulator FILE]
+#
+# 使う環境変数
+#   POCKECOM_HOME   入れる先（既定は ~/pockecom）
+#   E500_LANG       表示の言葉。ja で始まれば日本語（なければ LC_ALL、LC_MESSAGES、LANG の順に見る）
+#   E500_AS_ROOT    空でなければ、root での実行を許す
 set -eu
 
 HOME_DIR=${POCKECOM_HOME:-$HOME/pockecom}
@@ -10,9 +15,12 @@ BIN_DIR=$HOME/.local/bin
 NODE_LINE=latest-v22.x
 
 case "${E500_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in ja*) JA=1 ;; *) JA= ;; esac
+# say 日本語 英語: 表示の言葉に合う方を 1 行で出す。
 say() { if [ -n "$JA" ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
+# die 日本語 英語: メッセージを標準エラー出力に出して、終了コード 1 で終わる。
 die() { say "$1" "$2" >&2; exit 1; }
 
+# 使い方を出す。
 usage() {
   say "sh install.sh [--rom ファイル] [--vscode] [--no-emulator] [--vsix ファイル] [--emulator ファイル]
   --rom ファイル       自分の ROM をエミュレータの rom フォルダにコピーする
@@ -28,7 +36,7 @@ usage() {
   --emulator FILE  Use this .tar.gz instead of the latest one"
 }
 
-# fetch URL [FILE]: to the file, or to standard output.
+# fetch URL [FILE]: URL の中身を FILE に保存する。FILE がなければ標準出力に出す。
 fetch() {
   if command -v curl >/dev/null 2>&1; then
     if [ $# -gt 1 ]; then curl -fL --progress-bar -o "$2" "$1"; else curl -fsSL "$1"; fi
@@ -37,7 +45,7 @@ fetch() {
   else die "curl か wget が要ります。" "curl or wget is needed."; fi
 }
 
-# latest REPOSITORY ENDING FILE: the file of the latest release whose name ends so.
+# latest REPOSITORY ENDING FILE: 最新のリリースから、名前に ENDING を含む最初のファイルを FILE に保存する。
 latest() {
   releases=$(fetch "https://api.github.com/repos/litchi-gh/$1/releases/latest") || die "GitHub から最新のリリースを調べられません。ネットワークを確かめて、もう一度実行してください。" "Cannot ask GitHub for the latest release. Check the network and run this again."
   asset=$(printf '%s\n' "$releases" | grep -o '"browser_download_url": *"[^"]*"' | cut -d'"' -f4 | grep -F -- "$2" | head -n 1) || asset=
@@ -46,20 +54,22 @@ latest() {
   fetch "$asset" "$3"
 }
 
-# unpack_zip FILE FOLDER
+# unpack_zip FILE FOLDER: zip を展開する。unzip がなければ python3、それもなければ tar（zip を読める macOS の bsdtar）を使う。
 unpack_zip() {
   if command -v unzip >/dev/null 2>&1; then unzip -q -o "$1" -d "$2"
   elif command -v python3 >/dev/null 2>&1; then python3 -m zipfile -e "$1" "$2"
   else tar -xf "$1" -C "$2"; fi
 }
 
-# Node.js 20.12 or later?
+# node_ok COMMAND: COMMAND が Node.js 20.12 以上か。
 node_ok() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>20||a===20&&b>=12?0:1)' >/dev/null 2>&1; }
 
+# Node.js を入れる。使えるものが PATH か前に入れた場所にあれば、何もしない。
 install_node() {
   if command -v node >/dev/null 2>&1 && node_ok node; then return; fi
   if [ -x "$HOME_DIR/node/bin/node" ] && node_ok "$HOME_DIR/node/bin/node"; then return; fi
   say "Node.js を入れます（$HOME_DIR/node）。" "Installing Node.js ($HOME_DIR/node)."
+  # SHA-256 の一覧から、この PC 用のファイルの名前と、正しい値を知る。
   fetch "https://nodejs.org/dist/$NODE_LINE/SHASUMS256.txt" > "$WORK/sums"
   line=$(grep "node-v[0-9.]*-$SYSTEM-$ARCH\.tar\.gz\$" "$WORK/sums" | head -n 1)
   [ -n "$line" ] || die "この PC 用の Node.js が見つかりません。" "There is no Node.js for this computer."
@@ -73,8 +83,10 @@ install_node() {
   mv "$WORK/node" "$HOME_DIR/node"
 }
 
+# dotnet_ok COMMAND: COMMAND に .NET 10 のランタイムがあるか。
 dotnet_ok() { "$1" --list-runtimes 2>/dev/null | grep -q '^Microsoft\.NETCore\.App 10\.'; }
 
+# .NET 10 のランタイムを入れる（エミュレータと e500dbg が使う）。使えるものがあれば、何もしない。
 install_dotnet() {
   if command -v dotnet >/dev/null 2>&1 && dotnet_ok dotnet; then return; fi
   if [ -x "$HOME_DIR/dotnet/dotnet" ] && dotnet_ok "$HOME_DIR/dotnet/dotnet"; then return; fi
@@ -83,6 +95,7 @@ install_dotnet() {
   bash "$WORK/dotnet-install.sh" --channel 10.0 --runtime dotnet --install-dir "$HOME_DIR/dotnet" --no-path
 }
 
+# 拡張機能の .vsix（中身は zip）を展開する。コマンド e500 もこの中にある。
 install_extension() {
   if [ -n "$VSIX" ]; then cp "$VSIX" "$WORK/devtools.vsix"; else latest pc-e500_tools .vsix "$WORK/devtools.vsix"; fi
   mkdir "$WORK/devtools"
@@ -93,11 +106,12 @@ install_extension() {
   mv "$WORK/devtools/extension" "$HOME_DIR/devtools/extension"
 }
 
+# エミュレータを入れる。
 install_emulator() {
   if [ -n "$EMULATOR" ]; then cp "$EMULATOR" "$WORK/emulator.tar.gz"
   elif [ "$SYSTEM" = linux ]; then latest pc-e500_emulator_pockecom "linux-$ARCH.tar.gz" "$WORK/emulator.tar.gz"
   else latest pc-e500_emulator_pockecom "osx-$ARCH.tar.gz" "$WORK/emulator.tar.gz"; fi
-  # Over what is there: the ROMs and the X: drive are not in the archive.
+  # 今あるものの上に重ねる。ROM と X: ドライブは配布のファイルに入っていないので、そのまま残る。
   mkdir "$WORK/Emulator"
   tar -xzf "$WORK/emulator.tar.gz" -C "$WORK/Emulator" --strip-components=1
   mkdir -p "$HOME_DIR/Emulator/rom"
@@ -105,6 +119,7 @@ install_emulator() {
   if [ "$SYSTEM" = darwin ]; then xattr -dr com.apple.quarantine "$HOME_DIR/Emulator" 2>/dev/null || true; fi
 }
 
+# VS Code を入れる。macOS は /Applications、Debian 系の Linux は apt を使い、ほかは場所を知らせるだけ。
 install_vscode() {
   if [ "$SYSTEM" = darwin ]; then
     say "VS Code を入れます（/Applications）。" "Installing VS Code (/Applications)."
@@ -119,13 +134,14 @@ install_vscode() {
   else say "VS Code は https://code.visualstudio.com/ から入れてください。" "Install VS Code from https://code.visualstudio.com/."; fi
 }
 
-# Prints the command code of VS Code, if there is one.
+# VS Code のコマンド code のパスを出す。なければ何も出さない。
 vscode() {
   if command -v code >/dev/null 2>&1; then command -v code; return; fi
   app="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
   if [ -x "$app" ]; then printf '%s\n' "$app"; fi
 }
 
+# ~/.local/bin/e500 を書く。前に入れた Node.js、.NET、エミュレータを使うように環境変数を決めて、拡張機能の e500 を呼ぶ。
 write_command() {
   mkdir -p "$BIN_DIR"
   {
@@ -142,12 +158,12 @@ exec sh "$base/devtools/extension/bin/e500" "$@"
 EOF
   } > "$BIN_DIR/e500.new"
   chmod +x "$BIN_DIR/e500.new"
-  # Another program of that name is kept.
+  # 同じ名前の別のプログラムがあれば、e500.old として残す。
   if [ -f "$BIN_DIR/e500" ] && ! grep -q 'bin/e500' "$BIN_DIR/e500"; then mv "$BIN_DIR/e500" "$BIN_DIR/e500.old"; fi
   mv -f "$BIN_DIR/e500.new" "$BIN_DIR/e500"
 }
 
-# A ROM of the same name with other contents is kept; a failure here stops nothing.
+# --rom の ROM をコピーする。同じ名前で中身の違う ROM があれば、上書きしない。失敗しても、先へ進む。
 copy_rom() {
   to=$HOME_DIR/Emulator/rom/${ROM##*/}
   if cmp -s "$ROM" "$to"; then return; fi
@@ -155,7 +171,7 @@ copy_rom() {
   cp "$ROM" "$to" || say "ROM をコピーできませんでした: $to" "The ROM could not be copied to $to"
 }
 
-# ~/.local/bin on PATH, in the file the shell reads; once.
+# シェルが読む設定ファイルに、~/.local/bin を PATH へ足す行を 1 度だけ書く。
 add_path() {
   case ":$PATH:" in *":$BIN_DIR:"*) return ;; esac
   case "${SHELL:-}" in
@@ -167,7 +183,7 @@ add_path() {
       return ;;
     */bash)
       profile=$HOME/.bashrc
-      # A terminal of macOS starts bash as a login shell.
+      # macOS のターミナルは bash をログインシェルとして始めるので、.bashrc を読まない。
       if [ "$SYSTEM" = darwin ]; then
         profile=$HOME/.bash_profile
         if [ ! -f "$profile" ] && [ -f "$HOME/.profile" ]; then profile=$HOME/.profile; fi
@@ -180,6 +196,7 @@ add_path() {
   REOPEN=1
 }
 
+# 引数を読み、順に入れて、最後に確かめ方を知らせる。
 main() {
   ROM=; VSIX=; EMULATOR=; WITH_EMULATOR=1; WITH_VSCODE=; REOPEN=
   while [ $# -gt 0 ]; do
@@ -201,6 +218,7 @@ main() {
   if [ -n "$ROM" ] && [ -z "$WITH_EMULATOR" ]; then die "--rom と --no-emulator は一緒に使えません。" "--rom and --no-emulator cannot be used together."; fi
   [ "$(id -u)" != 0 ] || [ -n "${E500_AS_ROOT:-}" ] || die "sudo を付けずに実行してください（自分のフォルダに入れます）。" "Run this without sudo: it installs into your own folder."
 
+  # 入れる先を絶対パスにし、作業用の一時フォルダを作る（終わるときに消す）。
   mkdir -p "$HOME_DIR"
   HOME_DIR=$(CDPATH= cd -- "$HOME_DIR" && pwd)
   WORK=$(mktemp -d "${TMPDIR:-/tmp}/pockecom.XXXXXX")
@@ -218,7 +236,7 @@ main() {
   if [ -n "$ROM" ]; then copy_rom; fi
   if [ -n "$WITH_VSCODE" ] && [ -z "$(vscode)" ]; then install_vscode; fi
   code=$(vscode)
-  # On macOS the command code is only inside the application.
+  # macOS では、コマンド code はアプリケーションの中にしかないので、リンクを置く。
   case $code in /Applications/*) [ -e "$BIN_DIR/code" ] || ln -s "$code" "$BIN_DIR/code" ;; esac
   if [ -n "$code" ]; then
     "$code" --install-extension "$WORK/devtools.vsix" --force || say "VS Code に拡張機能を入れられませんでした。" "The extension could not be installed into VS Code."
@@ -235,5 +253,5 @@ main() {
   else say "入りました。e500 が使えます。" "Done. e500 is ready."; fi
 }
 
-# At the end, so that nothing runs when only a part of the script has come.
+# 最後に呼ぶ。スクリプトが途中までしか届かなかったときに、何も実行しないため。
 main "$@"

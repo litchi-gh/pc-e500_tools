@@ -1,11 +1,12 @@
 #!/bin/sh
-# The extension from a command line. Runs on Node.js.
+# コマンド e500：拡張機能の機能をコマンドラインから使う。Node.js で動く。
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 main=$here/../out/cli/main.js
-# Git Bash turns every argument that starts with / into a Windows path, also what is typed on
-# the machine (--type /A): the files are turned here, and the rest is left alone.
+# Git Bash は / で始まる引数をすべて Windows のパスに直すので、ポケコンに打つ文字（--type /A）まで変わる。
+# ここでファイルだけを直し、ほかはそのまま渡す。
 if [ -n "${MSYSTEM-}" ] && command -v cygpath >/dev/null 2>&1; then
   main=$(cygpath -m "$main")
+  # text: 前の引数が、値に文字をそのまま取るオプションだったときだけ 1
   text=
   for a do
     shift
@@ -20,7 +21,7 @@ if [ -n "${MSYSTEM-}" ] && command -v cygpath >/dev/null 2>&1; then
     fi
     set -- "$@" "$a"
   done
-  # The variables (PCE500_EMULATOR ...) are still turned.
+  # 環境変数（PCE500_EMULATOR など）は、これまでどおり Git Bash が直す。
   MSYS2_ARG_CONV_EXCL='*' exec node "$main" "$@"
 fi
 exec node "$main" "$@"

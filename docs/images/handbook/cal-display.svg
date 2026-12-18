@@ -12,33 +12,33 @@
     .j { font-size: 10px; fill: #B7791F; font-weight: 700; }
     .m { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 13px; }
     .ms { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 11px; }
-    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #24351D; }
+    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #304A3C; }
   </style>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7B8794"/></marker></defs>
   <rect x="0.5" y="0.5" width="979" height="289" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
   <text x="24" y="34" class="h">CAL モードのシンボル</text>
   <text x="24" y="56" class="sub">数値は右寄せで表示される。計算の状態は、数値の上と右のシンボルで分かる</text>
-  <rect x="60" y="90" width="640" height="150" rx="8" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="60" y="90" width="640" height="150" rx="8" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="330" y="112" class="ms" xml:space="preserve">DEG</text>
   <text x="560" y="112" class="ms" xml:space="preserve">E</text>
-  <rect x="120" y="140" width="34" height="52" rx="2" fill="#BDD08B" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="125" y="146" width="24" height="8" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="125" y="158" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="134" y="158" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="143" y="158" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="125" y="166" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="134" y="166" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="143" y="166" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="125" y="174" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="134" y="174" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="143" y="174" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="125" y="182" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="134" y="182" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <rect x="143" y="182" width="6" height="5" rx="1" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
+  <rect x="120" y="140" width="34" height="52" rx="2" fill="#AFC99E" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="125" y="146" width="24" height="8" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="125" y="158" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="134" y="158" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="143" y="158" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="125" y="166" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="134" y="166" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="143" y="166" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="125" y="174" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="134" y="174" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="143" y="174" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="125" y="182" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="134" y="182" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <rect x="143" y="182" width="6" height="5" rx="1" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
   <text x="137" y="208" class="ms" xml:space="preserve" text-anchor="middle">CAL</text>
   <text x="470" y="140" class="lcd" xml:space="preserve">( )</text>
-  <rect x="516" y="127" width="18" height="17" rx="2" fill="#24351D" stroke="#24351D" stroke-width="1.2"/>
-  <text x="525" y="140" text-anchor="middle" style="fill:#BDD08B;font-size:12px;font-weight:700">M</text>
+  <rect x="516" y="127" width="18" height="17" rx="2" fill="#304A3C" stroke="#304A3C" stroke-width="1.2"/>
+  <text x="525" y="140" text-anchor="middle" style="fill:#AFC99E;font-size:12px;font-weight:700">M</text>
   <text x="542" y="140" class="lcd" xml:space="preserve">FIX</text>
   <text x="520" y="192" class="lcd" xml:space="preserve" text-anchor="end">3.000</text>
   <text x="540" y="192" class="lcd" xml:space="preserve">HEX</text>
