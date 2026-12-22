@@ -295,33 +295,39 @@ public sealed class Assembler
                 throw new AssemblyException($"INCLUDE nested deeper than {MaxIncludeDepth}: {file}");
             active.Add(file);
             try {
+                // END の後ろは読まないので、読めないバイトは、その行まで来たときだけエラーにする。
+                // ReadLines はまとめて読むので、読めないバイトの行は、先にファイル全体から数えておく。
+                byte[] bytes = File.ReadAllBytes(file);
+                DecoderFallbackException? bad = null;
+                int badLine = 0;
+                try {
+                    options.SourceEncoding.GetString(bytes);
+                } catch (DecoderFallbackException e) {
+                    bad = e;
+                    // ReadLines と同じく、LF、CR LF、CR だけの 3 つを行の終わりとして数える。
+                    badLine = 1;
+                    for (int i = 0; i < Math.Clamp(e.Index, 0, bytes.Length); i++) {
+                        if (bytes[i] == '\n' || bytes[i] == '\r' && (i + 1 == bytes.Length || bytes[i + 1] != '\n'))
+                            badLine++;
+                    }
+                }
+                var loose = (Encoding)options.SourceEncoding.Clone();
+                loose.DecoderFallback = DecoderFallback.ReplacementFallback;
+
                 int number = 0;
-                foreach (string text in File.ReadLines(file, options.SourceEncoding)) {
+                foreach (string text in File.ReadLines(file, loose)) {
                     if (ended)
                         break;
                     var source = new SourceLine(file, ++number, text);
+                    if (number == badLine)
+                        throw At(source,
+                            $"Cannot read the source as {options.SourceEncoding.WebName} ({bad!.Message}); set the encoding with --encoding");
                     try {
                         Add(Parse(source), file);
                     } catch (Exception e) when (e is AssemblyException or IOException) {
                         throw At(source, e.Message);
                     }
                 }
-            } catch (DecoderFallbackException e) {
-                // ReadLines はまとめて読むので、読めないバイトの行は、ファイル全体を読み直した位置から数える。
-                byte[] bytes = File.ReadAllBytes(file);
-                try {
-                    options.SourceEncoding.GetString(bytes);
-                } catch (DecoderFallbackException whole) {
-                    e = whole;
-                }
-                // ReadLines と同じく、LF、CR LF、CR だけの 3 つを行の終わりとして数える。
-                int line = 1;
-                for (int i = 0; i < Math.Clamp(e.Index, 0, bytes.Length); i++) {
-                    if (bytes[i] == '\n' || bytes[i] == '\r' && (i + 1 == bytes.Length || bytes[i + 1] != '\n'))
-                        line++;
-                }
-                throw At(new SourceLine(file, line, ""),
-                    $"Cannot read the source as {options.SourceEncoding.WebName} ({e.Message}); set the encoding with --encoding");
             } finally {
                 active.Remove(file);
             }
@@ -758,11 +764,11 @@ public sealed class Assembler
         /// <param name="expression">式。</param>
         /// <returns>
         /// 使っていれば true。定数（<c>EQU</c>）は定義の式の中まで見る。定義に今のアドレスの <c>$</c> を使い、
-        /// 値が 0FFFFh 以下の定数も、その位置のラベルと同じに扱う。
+        /// その <c>EQU</c> の行のアドレスが 0FFFFh 以下の定数も、その位置のラベルと同じに扱う。
         /// </returns>
         private bool LowLabel(string expression) {
             // 定数の長いつながりで呼び出しのスタックがあふれないように、再帰を使わず、見る式を積んで進める。
-            var waiting = new Stack<string>([expression]);
+            var waiting = new Stack<string>([WithoutQuotes(expression)]);
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (waiting.TryPop(out string? text)) {
                 foreach (Match x in Regex.Matches(text, @"[A-Za-z_\.][A-Za-z_0-9\.]*")) {
@@ -770,16 +776,23 @@ public sealed class Assembler
                         return true;
                     if (!equs.TryGetValue(x.Value, out var equ) || equ.Statement.Args.Length != 1 || !visited.Add(x.Value))
                         continue;
-                    // 16 進の数字が続かない $ は今のアドレス（Expression と同じ見分け方）。
-                    string definition = equ.Statement.Args[0];
+                    // 16 進の数字が続かない $ は今のアドレス（Expression と同じ見分け方）。値でなく、EQU の行の位置で決める。
+                    string definition = WithoutQuotes(equ.Statement.Args[0]);
                     if (Regex.IsMatch(definition, @"\$(?![0-9A-Fa-f])")
-                        && previous.TryGetValue(x.Value, out long value) && value <= 0xffff)
+                        && equ.Index < previousLayout.Length && previousLayout[equ.Index].Address <= 0xffff)
                         return true;
                     waiting.Push(definition);
                 }
             }
             return false;
         }
+
+        /// <summary>引用符で囲んだ文字列と文字を空白に置き換える。中の名前や <c>$</c> を式の一部と見ないため。</summary>
+        /// <param name="text">式。</param>
+        /// <returns>置き換えた式。閉じていない引用符は、行の終わりまでを置き換える。</returns>
+        private static string WithoutQuotes(string text) =>
+            // \ の後ろの 1 文字は、引用符でも閉じない（Expression と同じ）。
+            Regex.Replace(text, @"'(?:\\.|[^'\\])*'?|""(?:\\.|[^""\\])*""?", " ");
 
         /// <summary>厳密なパスで、名前の値を求める。定数は定義から計算し直し、ラベルは収束した値を使う。</summary>
         /// <param name="name">名前。</param>

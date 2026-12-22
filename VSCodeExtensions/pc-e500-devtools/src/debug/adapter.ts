@@ -23,6 +23,7 @@ import { assemblerOptions, machineConfig } from "../emu/config";
 import { MachineHub } from "../emu/hub";
 import { basicCall, loadProgram, startMachine } from "../emu/prepare";
 import { hex5, parseNumber, Program } from "../emu/program";
+import { bytesOf, writeBytes } from "../emu/testfile";
 import { L } from "../l10n";
 
 /** launch.json の項目（アセンブリのデバッグ）。 */
@@ -471,12 +472,9 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
 
       // 書き込み。
       await loadProgram(client, program, text => this.log(text));
+      // テストと同じ書き方（"(名前)" は内部 RAM）。
       for (const [where, data] of Object.entries(args.memory ?? {})) {
-        const address = parseNumber(where) ?? program.resolve(where);
-        await client.write(
-          address,
-          Uint8Array.from(typeof data === "string" ? [...data].map(c => c.charCodeAt(0) & 0xff) : data),
-        );
+        await writeBytes(client, program, where, bytesOf(data));
       }
       if (this.ended) return;
       this.attachToPanel(client, program, file);
@@ -975,7 +973,7 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
   // ---- 逆アセンブリ ----
 
   /**
-   * 逆アセンブルする。DAP の決まりで、頼まれた数の命令を必ず返す。足りない分は「??」で埋める。
+   * 逆アセンブルする。頼まれた数に足りない分は「??」で埋める（00000h〜FFFFFh に入る分だけ）。
    * @param request 答える要求。
    * @param a memoryReference と offset の和が基準のアドレス、instructionOffset が基準からずらす命令の数
    *   （負なら前へ）、instructionCount が返す命令の数。
@@ -988,30 +986,44 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
     const count = a.instructionCount;
     const offset = a.instructionOffset ?? 0;
     let lines;
+    let want = count; // 返す数。00000h より前に埋められない分だけ減る
     if (offset < 0) {
       const before = Math.min(-offset, MAX_BEFORE);
       lines = await this.machine.disassemble(base, Math.max(1, count - before), before);
       // さかのぼれるのは MAX_BEFORE 命令までで、それより少なく見つかることもある。
       // 1 行目が頼まれた位置（offset 命令前）になるように、足りない分を前に埋める。
       const found = lines.filter(l => l.address < base).length;
-      const missing = -offset - found;
       // 埋める行は、見つかった最初の命令より前のアドレスにする。VS Code はアドレスの順に行を差し込むので、
-      // 見つかった命令の範囲に入ると、本物の命令の行を置き換えてしまう。
+      // 見つかった命令の範囲に入ると、本物の命令の行を置き換えてしまう。00000h より前には埋めない。
       const first = lines[0]?.address ?? base;
+      const missing = Math.min(-offset - found, first);
       const pad = Array.from({ length: missing }, (_, i) => ({
-        address: Math.max(0, first - (missing - i)),
+        address: first - (missing - i),
         bytes: "",
         text: "??",
         target: null,
       }));
       lines = [...pad, ...lines];
+      // 埋められなかった分は、頼まれた範囲の前の端が欠けたもの。後ろへずらして足すと、範囲の外の本物の命令と重なる。
+      want = Math.max(0, count - (-offset - found - missing));
     } else {
-      lines = (await this.machine.disassemble(base, count + offset)).slice(offset);
+      // 本体は 1 回に 2000 命令までしか返さないので、前の続きから分けて読む。初めの offset 命令は捨てる。
+      lines = [];
+      let at = base;
+      let skip = offset;
+      while (lines.length < count && at <= ADDRESS_MASK) {
+        const chunk = await this.machine.disassemble(at, Math.min(1000, skip + count - lines.length));
+        if (chunk.length === 0) break;
+        lines.push(...chunk.slice(skip));
+        skip = Math.max(0, skip - chunk.length);
+        const last = chunk[chunk.length - 1];
+        at = last.address + Math.max(1, last.bytes.length / 2);
+      }
     }
 
     // ソースの行を付ける。ファイルの名前は、前の命令と変わったときだけ送る。
     let lastFile: string | undefined;
-    const instructions = lines.slice(0, count).map(instruction => {
+    const instructions = lines.slice(0, want).map(instruction => {
       const line = this.program?.lineAt(instruction.address);
       const symbol = this.program?.labels.find(([, at]) => at === instruction.address)?.[0];
       const show = line && line.code && line.address === instruction.address;
@@ -1027,9 +1039,12 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
         ...(instruction.text === "??" ? { presentationHint: "invalid" } : {}),
       };
     });
-    while (instructions.length < count) {
+    // 後ろは、最後の命令の次から埋める。FFFFFh より後には埋めない。
+    const last = lines[Math.min(want, lines.length) - 1];
+    let next = last ? last.address + Math.max(1, last.bytes.length / 2) : base;
+    while (instructions.length < want && next <= ADDRESS_MASK) {
       instructions.push({
-        address: reference(base + instructions.length),
+        address: reference(next++),
         instructionBytes: "",
         instruction: "??",
         presentationHint: "invalid",

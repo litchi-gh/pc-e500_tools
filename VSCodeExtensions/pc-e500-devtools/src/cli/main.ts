@@ -293,6 +293,25 @@ function writeAll(outputs: ReadonlyArray<readonly [string, string | Uint8Array]>
 }
 
 /**
+ * 置き換える前のファイルを「名前.bak」に写す。書けないファイルなら、.bak を書く前に止める。
+ * 前の .bak が読み取り専用なら、自分が書ける権限だけを足してから上書きする（ほかの人の権限は変えない）。
+ * @param file 置き換えるファイル。
+ * @throws {UsageError} ファイルが読み取り専用のとき。
+ */
+function keepBackup(file: string): void {
+  try {
+    fs.accessSync(file, fs.constants.W_OK);
+  } catch {
+    throw new UsageError(
+      L(`${file} は読み取り専用なので置き換えられません。`, `${file} is read-only and cannot be replaced.`),
+    );
+  }
+  const backup = file + ".bak";
+  if (fs.existsSync(backup)) fs.chmodSync(backup, fs.statSync(backup).mode | 0o200);
+  fs.copyFileSync(file, backup);
+}
+
+/**
  * e500 asm: ソースをアセンブルして、機械語（とリスト、シンボル）のファイルを書く。
  * @param args 引数。語はソース 1 つ。
  * @returns 終了コード。ソースに間違いがあれば 1。
@@ -423,7 +442,7 @@ function disCommand(args: Arguments): number {
       bytes: enabled("bytes"),
     });
     // 逆アセンブラの出力に書き足した注釈が消えないよう、前のファイルを .bak に残す（e500dasm と同じ）。
-    if (fs.existsSync(out) && fs.statSync(out).isFile()) fs.copyFileSync(out, out + ".bak");
+    if (fs.existsSync(out) && fs.statSync(out).isFile()) keepBackup(out);
     writeAll([[out, result.source]]);
     print(
       `OK: ${result.image.payload.length} bytes, origin=${hex5(result.image.origin)}h, ${result.instructions} instructions, ${result.dataBytes} DB bytes -> ${path.resolve(out)}`,
@@ -1579,8 +1598,9 @@ export async function main(args: readonly string[]): Promise<number> {
     return await command.run(parsed);
   } catch (error) {
     note(error instanceof Error ? error.message : String(error));
-    // --json=true も --json と同じ（parseArguments に合わせる）。
-    if (rest.some(a => /^--json(?:=true)?$/i.test(a))) {
+    // parseArguments と同じく、-json と --json=true も --json。-- より後ろは語なので見ない。
+    const end = rest.indexOf("--");
+    if (rest.slice(0, end < 0 ? undefined : end).some(a => /^--?json(?:=true)?$/i.test(a))) {
       print(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }, undefined, 1));
     }
     if (error instanceof UsageError && command) note(`e500 ${command.usage}`);

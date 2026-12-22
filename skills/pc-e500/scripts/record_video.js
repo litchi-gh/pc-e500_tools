@@ -168,9 +168,9 @@ function findTools() {
       list.push(
         ...fs
           .readdirSync(base)
-          .filter(n => n.startsWith("pokecom-tools.pc-e500-devtools-"))
-          .sort()
-          .reverse()
+          .filter(n => n.startsWith("litchi-gh.pc-e500-devtools-"))
+          // 0.10.0 が 0.9.0 より先になるよう、数として比べる
+          .sort((a, b) => b.localeCompare(a, "en", { numeric: true }))
           .map(n => path.join(base, n)),
       );
     } catch {

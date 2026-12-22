@@ -103,7 +103,7 @@ ROM の解析と一次資料からまとめた、全 30 章の本です。[目�
 PC の性能やディスクの大きさは[インストールの「動作環境」](docs/manual/02_INSTALL.md#21-動作環境)にあります。
 
 - ビルド済みの実行ファイルは [Releases](https://github.com/litchi-gh/pc-e500_tools/releases/latest) に、OS ごとに 1 つのファイルにまとめて置いてあります（`pc-e500-cmdtools-win-x64.zip`、`-linux-x64.tar.gz`、`-linux-arm64.tar.gz`、`-osx-arm64.tar.gz`、`-osx-x64.tar.gz`）。中身は `e500asm`、`e500dasm`（Windows は `E500Disassembler.exe` も）と LICENSE で、追加ランタイムは不要です。
-- .NET 製の 3 つの EXE（`e500asm.exe`, `e500dasm.exe`, `E500Disassembler.exe`）は自己完結型で 1 ファイル 70〜120 MB あり GitHub の上限を超えるため、リポジトリには含めていません。上の Releases から取るか、各フォルダの `build.cmd`（Linux、macOS は `build.sh`）でビルドしてください（`app/` に生成されます）。配布用のファイルは、Windows で `dist.cmd` を実行すると `dist/` にできます。VS Code 拡張は Visual Studio Marketplace と Open VSX にあり（`litchi-gh.pc-e500-devtools`）、VSIX も Releases から取得できます。
+- .NET 製の 3 つの EXE（`e500asm.exe`, `e500dasm.exe`, `E500Disassembler.exe`）は自己完結型で 1 ファイル 70〜120 MB あり GitHub の上限を超えるため、リポジトリには含めていません。上の Releases から取るか、各フォルダの `build.cmd`（Linux、macOS は `build.sh`）でビルドしてください（`app/` に生成されます）。配布用のファイルは、Windows で拡張機能のフォルダの `npm run package` の後に `dist.cmd` を実行すると `dist/` にできます。VS Code 拡張は Visual Studio Marketplace と Open VSX にあり（`litchi-gh.pc-e500-devtools`）、VSIX も Releases から取得できます。
 - ソースからビルドする手順は OS ごとに、[Windows](docs/manual/02_INSTALL_WINDOWS.md#29-ソースから作る必要な人だけ)、[Linux](docs/manual/02_INSTALL_LINUX.md#ソースから作る)、[macOS](docs/manual/02_INSTALL_MACOS.md#ソースから作る) にあります。
 
   | 作るもの | Windows | Linux | macOS |

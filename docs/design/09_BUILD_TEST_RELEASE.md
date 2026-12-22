@@ -53,7 +53,7 @@
 
 ### 配布用のファイルを作る
 
-Releases に付ける `e500asm`、`e500dasm` は、Windows で次の 1 行で 5 つの OS 用をまとめて作ります。リポジトリのフォルダで、PowerShell に打ちます（コマンドプロンプトなら `.\` を付けずに `dist.cmd` と打ちます。中で PowerShell を呼ぶので、どちらでも同じものができます）。
+Releases に付ける `e500asm`、`e500dasm` は、Windows で次の 1 行で 5 つの OS 用をまとめて作ります。リポジトリのフォルダで、PowerShell に打ちます（コマンドプロンプトなら `.\` を付けずに `dist.cmd` と打ちます。中で PowerShell を呼ぶので、どちらでも同じものができます）。先に拡張機能のフォルダで `npm run package` を実行して VSIX を作っておきます（ないと止まります）。
 
 ```powershell
 .\dist.cmd
@@ -69,7 +69,7 @@ Releases に付ける `e500asm`、`e500dasm` は、Windows で次の 1 行で 5 
 |---|---|
 | `pc-e500-cmdtools-win-x64.zip` | `e500asm.exe`、`e500dasm.exe`、`E500Disassembler.exe`、`LICENSE` |
 | `pc-e500-cmdtools-linux-x64.tar.gz`、`-linux-arm64.tar.gz`、`-osx-x64.tar.gz`、`-osx-arm64.tar.gz` | `e500asm`、`e500dasm`、`LICENSE` |
-| `SHA256.txt` | 上のファイルと、作ってあればこのバージョンの VSIX と npm のパッケージの SHA-256（`sha256sum -c` で読める形）。`install.sh` はこれで VSIX を確かめるので、`npm run package` の後に作る |
+| `SHA256.txt` | 上のファイルと、このバージョンの VSIX と（作ってあれば）npm のパッケージの SHA-256（`sha256sum -c` で読める形）。`install.sh` はこれで VSIX を確かめるので、VSIX がないと `dist.cmd` は止まる（先に `npm run package`） |
 
 - 名前にバージョンを入れません。`https://github.com/litchi-gh/pc-e500_tools/releases/latest/download/<名前>` がいつも最新を指すので、マニュアルの手順はこのアドレスで取ります。中のバージョンは `--version` で分かります。
 - `.tar.gz` は Windows の `tar.exe`（bsdtar）で作り、mtree の一覧で、実行ファイルを `755`、`LICENSE` を `644`、持ち主を root にします。展開すると、そのまま実行できます。
@@ -328,8 +328,8 @@ node --test --test-name-pattern "PRE" out/test/asm.test.js
 
 1. バージョンの番号を、上の表の場所で上げる（`--help` の 1 行目にもある）。
 2. `CHANGELOG.md` の「未リリース」をバージョンにする。
-3. `Assembler\build.cmd`、`DisAssembler\build.cmd`、`dist.cmd -SkipTests`。
-4. 拡張で `npm ci`、`npm test`、`npm run package`、`npm run package:npm`。
+3. 拡張で `npm ci`、`npm test`、`npm run package`、`npm run package:npm`。
+4. `Assembler\build.cmd`、`DisAssembler\build.cmd`、`dist.cmd -SkipTests`（`SHA256.txt` に VSIX を入れるので、3 の後）。
 5. 別の環境（できれば VS Code を入れたばかりの PC）で、VSIX を入れて `F5` とテスト エクスプローラーを確かめる。
 
 ### 公開する

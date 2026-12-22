@@ -509,6 +509,9 @@ describe("SC62015 assembler", () => {
       );
     }
     golden("ORG $B0000\nhere EQU $\nJP here", "020000");
+    // 上のセグメントで $ から作った位置と、文字列の中の $ は、ラベルではない
+    golden("ORG $B0000\nlo EQU $ & $FFFF\nJP lo\nJR lo", "0200001305");
+    golden("ORG $B0000\nC EQU '$'\nJP C", "022400");
     // 長い EQU の鎖でも、スタックがあふれない
     const long = `ORG $B0000\ne0 EQU $10\n${Array.from({ length: 9999 }, (_, i) => `e${i + 1} EQU e${i}\n`).join("")}JR e9999`;
     assert.doesNotThrow(() => lintAsm(long));

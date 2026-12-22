@@ -411,6 +411,37 @@ describe("debug adapter (DAP)", { skip: available ? false : "e500dbg, e500core.d
       addresses.every((a: number, i: number) => i === 0 || a > addresses[i - 1]),
       addresses.join(","),
     );
+    // 本体が 1 回に返す 2000 命令を超えて先へ頼んでも、行はアドレスの順に並ぶ
+    const ahead = await request("disassemble", {
+      memoryReference: "0xBEC00",
+      instructionOffset: 1500,
+      instructionCount: 1000,
+    });
+    const forward = ahead.body.instructions.map((i: { address: string }) => Number(i.address));
+    assert.equal(forward.length, 1000);
+    assert.ok(forward[0] > 0xbec00 && forward.every((a: number, i: number) => i === 0 || a > forward[i - 1]));
+    // 00000h の前と FFFFFh の後には埋めない
+    for (const [at, offset] of [
+      ["0x3", -10],
+      ["0xFFFFE", 0],
+    ] as const) {
+      const edge = await request("disassemble", {
+        memoryReference: at,
+        instructionOffset: offset,
+        instructionCount: 12,
+      });
+      const all = edge.body.instructions.map((i: { address: string }) => Number(i.address));
+      assert.ok(
+        all.every((a: number, i: number) => a >= 0 && a <= 0xfffff && (i === 0 || a > all[i - 1])),
+        `${at}: ${all.join(",")}`,
+      );
+    }
+    // 前を埋めきれないときも、頼まれた範囲（8h から 30 命令前〜19 命令後）の外には行を出さない
+    const after = await request("disassemble", { memoryReference: "0x8", instructionOffset: 0, instructionCount: 21 });
+    const end = Number(after.body.instructions[20].address);
+    const near = await request("disassemble", { memoryReference: "0x8", instructionOffset: -30, instructionCount: 50 });
+    const shown = near.body.instructions.map((i: { address: string }) => Number(i.address));
+    assert.ok(shown.length < 50 && shown.every((a: number) => a < end), `${end}: ${shown.join(",")}`);
 
     // IOCS の呼び出しをまたいで進む（液晶に文字が出る）
     await request("next", { threadId: 1 });
@@ -473,6 +504,31 @@ describe("debug adapter (DAP)", { skip: available ? false : "e500dbg, e500core.d
     assert.equal(bps.success, true);
     second.dispose();
     fs.rmSync(bad, { force: true });
+  });
+
+  it("writes launch memory like a test: (name) is the internal RAM", async () => {
+    const { E500DebugAdapter } = require("../debug/adapter") as typeof import("../debug/adapter.js");
+    const { MachineHub } = require("../emu/hub") as typeof import("../emu/hub.js");
+    const messages: Msg[] = [];
+    const fourth = new E500DebugAdapter(new MachineHub() as never, extensionRoot, () => undefined);
+    fourth.onDidSendMessage(m => messages.push(m as Msg));
+
+    // (F0h) は I/O のレジスタなので、内部 RAM として書こうとして断られる（外部の F0h には書かない）
+    fourth.handleMessage({ seq: 1, type: "request", command: "initialize", arguments: {} });
+    fourth.handleMessage({
+      seq: 2,
+      type: "request",
+      command: "launch",
+      arguments: { program, mode: "direct", memory: { "($F0)": [0] } },
+    });
+    fourth.handleMessage({ seq: 3, type: "request", command: "configurationDone", arguments: {} });
+    let launch: Msg | undefined;
+    for (let i = 0; i < 400 && !(launch = messages.find(m => m.request_seq === 2)); i++) {
+      await new Promise(r => setTimeout(r, 50));
+    }
+    fourth.dispose();
+    assert.equal(launch?.success, false);
+    assert.match(launch?.message ?? "", /00h〜EEh/);
   });
 
   it("shows a failure that comes after the launch was answered", async () => {

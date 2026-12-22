@@ -13,6 +13,11 @@ export interface BasicContext {
 }
 
 /**
+ * 文の前に書けるラベルと、後ろの空白。「*名前」（後ろに空白が要る）か、文字列の「"名前"」。リンターと同じ。
+ */
+const LABEL = String.raw`(?:\*[A-Z][A-Z0-9]*\s+|"[^"]*"\s*)`;
+
+/**
  * 次に行番号かラベルが来るコード（GOTO などの直後）。
  * 「GOTO 10, *A,」のように、カンマで並べた途中も含む。
  */
@@ -83,7 +88,7 @@ export function basicContext(before: string): BasicContext | undefined {
   const start = code.length - prefix.length;
   const ahead = code.slice(0, start);
   const statement = lastStatement(ahead);
-  if (/^\s*DATA\b/i.test(statement)) return undefined;
+  if (new RegExp(String.raw`^\s*(?:${LABEL})?DATA\b`, "i").test(statement)) return undefined;
   if (TARGET.test(ahead) && !/^[A-Z]/i.test(prefix)) return { kind: "target", start, prefix };
 
   if (/^\d/.test(prefix) || /&H?[0-9A-F]*$/i.test(ahead) || /[0-9.]$/.test(ahead)) {
@@ -93,7 +98,8 @@ export function basicContext(before: string): BasicContext | undefined {
 
   // 文の始まりは、文の先頭かラベルの後と、THEN と ELSE の後。
   const begins =
-    /^\s*(?:\*[A-Z][A-Z0-9]*\s+)?$/i.test(statement) || /(?:^|[^A-Z0-9$#])(?:THEN|ELSE)\s*$/i.test(statement);
+    new RegExp(String.raw`^\s*(?:${LABEL})?$`, "i").test(statement) ||
+    /(?:^|[^A-Z0-9$#])(?:THEN|ELSE)\s*$/i.test(statement);
   return { kind: begins ? "statement" : "value", start, prefix };
 }
 
@@ -125,7 +131,7 @@ export function basicNames(source: string): BasicNames {
     const comment = commentStart(body);
     let code = (comment < 0 ? body : body.slice(0, comment))
       .replace(/"[^"]*"?/g, '""')
-      .replace(/(^|:)\s*DATA\b.*$/i, "$1");
+      .replace(new RegExp(String.raw`(^|:)\s*(?:${LABEL})?DATA\b.*$`, "i"), "$1");
     code = code.replace(/\*[A-Z][A-Z0-9]*/gi, (word, at: number) =>
       // 分岐先でも行の先頭でもない「*」は掛け算なので、残す。
       TARGET.test(code.slice(0, at)) || /^\s*$/.test(code.slice(0, at)) ? " " : word,

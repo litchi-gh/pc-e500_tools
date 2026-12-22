@@ -194,6 +194,9 @@ foreach (string branch in new[] { "JP", "JR" }) {
     Reject("ORG $1234\nentry EQU $\nRET\nORG $B0000\n" + branch + " entry", "segment");
 }
 Golden("ORG $B0000\nhere EQU $\nJP here", "020000");
+// 決め手は EQU の行の位置で、値ではない。引用符の中の $ は今のアドレスでない。
+Golden("ORG $B0000\nlo EQU $ & $FFFF\nJP lo\nJR lo", "02 00 00 13 05");
+Golden("ORG $B0000\nC EQU '$'\nJP C", "02 24 00");
 // 定数が 10000 段つながっても、呼び出しのスタックがあふれない。
 Check(assembler.AssembleText("e0 EQU $10\n" + string.Concat(Enumerable.Range(1, 9999).Select(i => $"e{i} EQU e{i - 1}\n")) + "JR e9999").Binary.Length == 2, "deep EQU chain in a branch");
 
@@ -329,6 +332,14 @@ try {
     } catch (AssemblyException e) {
         Check(e.Message.Contains("sjis.inc(301)"), "decode error location with CR line ends: " + e.Message);
     }
+    // END の後ろは読まないので、読めないバイトがあってもよい（短いファイルでも、INCLUDE の中の END の後ろでも）。
+    byte[] sjisComment = [0x3B, 0x82, 0xA0, 0x0A];
+    string afterEnd = Path.Combine(temp, "after_end.asm");
+    File.WriteAllBytes(afterEnd, [.. Encoding.ASCII.GetBytes(" RET\n END\n"), .. sjisComment]);
+    Check(assembler.AssembleFile(afterEnd).Binary.Length == 1, "undecodable bytes after END");
+    File.WriteAllText(Path.Combine(temp, "end.inc"), " RET\n END\n");
+    File.WriteAllBytes(afterEnd, [.. Encoding.ASCII.GetBytes("INCLUDE \"end.inc\"\n"), .. sjisComment]);
+    Check(assembler.AssembleFile(afterEnd).Binary.Length == 1, "undecodable bytes after END in an INCLUDE file");
 
     // 65 段の INCLUDE は、再帰でなく深さのエラー。64 段までは読める。
     for (int i = 0; i < 65; i++)

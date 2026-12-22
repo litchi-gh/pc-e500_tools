@@ -242,7 +242,8 @@ function includeFiles(
       items.push(item);
     }
   };
-  list(path.join(path.dirname(document.uri.fsPath), folder), false);
+  // Windows の区切りの \ も、ほかの OS で開けるようにする（findFile と同じ）。
+  list(path.join(path.dirname(document.uri.fsPath), path.sep === "/" ? folder.replace(/\\/g, "/") : folder), false);
   if (include && folder === "" && ownIncludeFolder()) list(ownIncludeFolder(), true);
   return items;
 }

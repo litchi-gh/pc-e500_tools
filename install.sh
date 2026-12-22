@@ -45,6 +45,9 @@ fetch() {
   else die "curl か wget が要ります。" "curl or wget is needed."; fi
 }
 
+# need_sha256: sha256sum か shasum がなければ終わる。sha256 は $(…) の中で使うのでそこで止まれず、取ってくる前に呼ぶ。
+need_sha256() { command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1 || die "sha256sum か shasum が要ります。" "sha256sum or shasum is needed."; }
+
 # sha256 FILE: FILE の SHA-256 を出す。
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum "$1"); else sum=$(shasum -a 256 "$1"); fi
@@ -62,6 +65,7 @@ find_latest() {
 
 # get_latest FILE: find_latest の ASSET を FILE に保存し、同じリリースの SHA-256 の一覧と比べる。
 get_latest() {
+  need_sha256
   [ -n "$SUMS" ] || die "最新のリリースに SHA-256 の一覧がありません: ${ASSET%/*}" "The latest release has no list of SHA-256: ${ASSET%/*}"
   say "取得: $ASSET" "Getting $ASSET"
   fetch "$ASSET" "$1"
@@ -94,6 +98,7 @@ install_node() {
   if command -v node >/dev/null 2>&1 && node_ok node; then return; fi
   if [ -x "$HOME_DIR/node/bin/node" ] && node_ok "$HOME_DIR/node/bin/node"; then return; fi
   say "Node.js を入れます（$HOME_DIR/node）。" "Installing Node.js ($HOME_DIR/node)."
+  need_sha256
   # SHA-256 の一覧から、この PC 用のファイルの名前と、正しい値を知る。
   fetch "https://nodejs.org/dist/$NODE_LINE/SHASUMS256.txt" > "$WORK/sums"
   line=$(grep "node-v[0-9.]*-$SYSTEM-$ARCH\.tar\.gz\$" "$WORK/sums" | head -n 1)
@@ -249,8 +254,6 @@ main() {
   case $(uname -s) in Linux) SYSTEM=linux ;; Darwin) SYSTEM=darwin ;; *) die "Linux と macOS 用です。" "This is for Linux and macOS." ;; esac
   case $(uname -m) in x86_64|amd64) ARCH=x64 ;; arm64|aarch64) ARCH=arm64 ;; *) die "対応していない CPU です: $(uname -m)" "This CPU is not supported: $(uname -m)" ;; esac
   if [ -n "$ROM" ] && [ -z "$WITH_EMULATOR" ]; then die "--rom と --no-emulator は一緒に使えません。" "--rom and --no-emulator cannot be used together."; fi
-  # sha256 は $(…) の中で使うので、そこで止まれない。どちらもなければ、ここで止める。
-  command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1 || die "sha256sum か shasum が要ります。" "sha256sum or shasum is needed."
   [ "$(id -u)" != 0 ] || [ -n "${E500_AS_ROOT:-}" ] || die "sudo を付けずに実行してください（自分のフォルダに入れます）。" "Run this without sudo: it installs into your own folder."
 
   # 入れる先を絶対パスにし、作業用の一時フォルダを作る（終わるときに消す）。

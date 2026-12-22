@@ -236,6 +236,20 @@ describe("command line", () => {
     fs.appendFileSync(path.join(root, "asm", "s.asm"), "; my note\n");
     assert.equal(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").code, 0);
     assert.match(fs.readFileSync(path.join(root, "asm", "s.asm.bak"), "utf8"), /; my note/);
+    // 読み取り専用の出力は置き換えず、.bak も書かない。書けるようにすれば、また置き換えられる
+    const sAsm = path.join(root, "asm", "s.asm");
+    fs.chmodSync(sAsm, 0o444);
+    fs.writeFileSync(sAsm + ".bak", "old bak");
+    assert.equal(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").code, 2);
+    assert.equal(fs.readFileSync(sAsm + ".bak", "utf8"), "old bak");
+    fs.chmodSync(sAsm, 0o644);
+    assert.equal(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").code, 0);
+    assert.equal(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").code, 0);
+    // 前の .bak が読み取り専用でも、上書きできる
+    fs.appendFileSync(sAsm, "; second note\n");
+    fs.chmodSync(sAsm + ".bak", 0o444);
+    assert.equal(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").code, 0);
+    assert.match(fs.readFileSync(sAsm + ".bak", "utf8"), /; second note/);
     // リストを書けなければ、BIN は前のまま
     fs.mkdirSync(path.join(root, "asm", "busy.lst"));
     assert.notEqual(e500("asm", source, "-D", "N=2", "-o", "asm/a.bin", "-l", "asm/busy.lst").code, 0);
@@ -344,6 +358,8 @@ describe("command line", () => {
     // 失敗したときも、--json なら JSON で答える
     assert.ok(json(e500("bin", "missing.asm", "--json")).error);
     assert.ok(json(e500("bin", "missing.asm", "--json=true")).error);
+    assert.ok(json(e500("bin", "missing.asm", "-json")).error);
+    assert.equal(e500("bin", "missing.asm", "--", "--json").out, "");
     assert.ok(Array.isArray(json(e500("run", put("out/bad.asm", "        MV A,IL\n"), "--json")).issues));
     assert.equal(e500("asm", "out/low.asm", "--out", "--force").code, 2); // オプションは、ほかのオプションの値にならない
   });

@@ -493,7 +493,7 @@ function assignments(variables: Readonly<Record<string, Value>>): string {
  * @param data バイトの並び（負の数は 2 の補数）か文字。
  * @returns 0〜255 の並び。
  */
-function bytesOf(data: readonly number[] | string): number[] {
+export function bytesOf(data: readonly number[] | string): number[] {
   return typeof data === "string" ? [...data].map(c => c.charCodeAt(0) & 0xff) : data.map(b => b & 0xff);
 }
 
@@ -516,7 +516,7 @@ function placeOf(program: Program | undefined, where: string): { address: number
  * @param data 書くバイト。
  * @throws 書けない場所のとき。内部 RAM は 00h〜EEh だけ（EFh から上は I/O のレジスタ）。
  */
-async function writeBytes(
+export async function writeBytes(
   client: EmulatorClient,
   program: Program | undefined,
   where: string,

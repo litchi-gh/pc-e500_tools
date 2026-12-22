@@ -155,7 +155,7 @@ BASIC を通さずに、ルーチンだけを呼べます。`launch.json` に書
   "entry": "add",
   "return": "near",                        // RET で戻るルーチン
   "registers": { "A": 3, "IL": 4 },        // 呼ぶ前のレジスタ
-  "memory": { "WORK": [1, 2, 3] },         // 呼ぶ前のメモリ
+  "memory": { "WORK": [1, 2, 3], "($D4)": [5] }, // 呼ぶ前のメモリ。"(…)" は内部 RAM
   "stopOnEntry": true,
   "stopOnReturn": true
 }

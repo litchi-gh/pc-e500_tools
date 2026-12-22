@@ -847,7 +847,7 @@ class Assembly {
   /**
    * 式が、最下位の 64 KB にあるラベルを使っているかどうか。
    * 10000h 未満の数は、ラベルでなければセグメントの中の位置とみなすので、見分けが要る。
-   * EQU で付けた別名は、その定義の式をたどって調べる。今のアドレスの $ を使う EQU は、値が最下位の 64 KB ならラベルと同じ。
+   * EQU で付けた別名は、その定義の式をたどって調べる。今のアドレスの $ を使う EQU は、その行が最下位の 64 KB にあればラベルと同じ。
    * 長い EQU の鎖でもスタックがあふれないよう、再帰せずに調べる（e500asm と同じ）。
    * @param expression 式。
    * @returns 使っていれば true。
@@ -856,7 +856,9 @@ class Assembly {
     const pending = [expression];
     const seen = new Set<string>(); // たどった EQU。循環を止める
     while (pending.length > 0) {
-      for (const name of pending.pop()!.match(/[A-Za-z_.][A-Za-z_0-9.]*/g) ?? []) {
+      // 文字列と文字の中は、名前でも $ でもない（e500asm と同じ）。
+      const code = pending.pop()!.replace(/"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?/g, " ");
+      for (const name of code.match(/[A-Za-z_.][A-Za-z_0-9.]*/g) ?? []) {
         const key = name.toUpperCase();
         const equ = this.equs.get(key);
         if (equ === undefined) {
@@ -868,9 +870,11 @@ class Assembly {
         seen.add(key);
         const definition = equ.statement.args[0];
         if (definition === undefined) continue;
-        // 後ろに 16 進の数字が続かない $ は、今のアドレス。
-        const value = this.previous.get(key);
-        if (/\$(?![0-9A-Fa-f])/.test(definition) && value !== undefined && value <= 0xffffn) return true;
+        // 後ろに 16 進の数字が続かない $ は、今のアドレス（文字列の中の $ は除く）。値ではなく、EQU の行のアドレスで決める。
+        // 上のセグメントで $ から作った位置（$ & $FFFF など）は、セグメントの中の位置のまま。
+        const at = this.previousLayout[equ.index]?.[0];
+        const bare = definition.replace(/"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?/g, " ");
+        if (/\$(?![0-9A-Fa-f])/.test(bare) && at !== undefined && at <= 0xffff) return true;
         pending.push(definition);
       }
     }
