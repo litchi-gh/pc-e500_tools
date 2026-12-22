@@ -146,7 +146,8 @@ export function installSkill(project: string, extension: string, force: boolean)
   const names = fs
     .readdirSync(from, { recursive: true, withFileTypes: true })
     .filter(e => e.isFile())
-    .map(e => path.relative(from, path.join(e.parentPath, e.name)));
+    // parentPath は Node 18.20 と 20.12 から。それより前は path（Node 24 でなくなった）。
+    .map(e => path.relative(from, path.join(e.parentPath ?? e.path, e.name)));
   for (const place of PLACES) {
     for (const name of names) {
       const to = path.join(project, place, name);

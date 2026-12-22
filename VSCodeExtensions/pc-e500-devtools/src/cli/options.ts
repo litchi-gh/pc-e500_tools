@@ -78,10 +78,11 @@ export function parseArguments(args: readonly string[], known: ReadonlySet<strin
       }
       if (/^false$/i.test(value)) continue;
     }
-    // = がなければ、次の引数が値。次が知っているオプションなら、値の書き忘れとみなす。
+    // = がなければ、次の引数が値。次が知っているオプション（-l のような短いものも）なら、値の書き忘れとみなす。
     if (match[2] === undefined && !ALONE.has(name)) {
-      const next = /^--([a-z][a-z-]*)(?:=|$)/i.exec(args[i + 1] ?? "");
-      if (i + 1 >= args.length || (next && (known.has(next[1]) || ALONE.has(next[1])))) {
+      const next = /^--?([a-z][a-z-]*)(?:=|$)/i.exec(args[i + 1] ?? "");
+      const nextName = next && (SHORT[next[1]] ?? next[1]);
+      if (i + 1 >= args.length || (nextName && (known.has(nextName) || ALONE.has(nextName)))) {
         throw new UsageError(L(`${argument} に値がありません。`, `${argument} has no value.`));
       }
       value = args[++i];

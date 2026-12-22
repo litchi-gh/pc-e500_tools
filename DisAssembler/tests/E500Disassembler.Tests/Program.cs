@@ -85,7 +85,6 @@ RoundTrip([], 0xB0000);
 byte[] payload = [0, 1, 2, 3];
 var ce = InputImage.Read(Header(0xB8000, payload), InputFormat.Ce140f);
 Check(ce.Origin == 0xB8000 && ce.Payload.SequenceEqual(payload) && ce.Header.Length == 16, "CE header parse");
-Check(ce.Rewrap(payload).SequenceEqual(Header(0xB8000, payload)), "CE rewrap");
 Reject(() => InputImage.Read([1, 2, 3], InputFormat.Ce140f), "shorter");
 var badSignature = Header(0xB8000, payload);
 badSignature[1] = 1;
@@ -99,7 +98,6 @@ Reject(() => InputImage.Read(badLength, InputFormat.Ce140f), "length");
 Reject(() => InputImage.Read(payload, InputFormat.Raw), "start address");
 Reject(() => InputImage.Read(payload, InputFormat.Raw, 0xffffe), "fit");
 Reject(() => InputImage.Read(Header(0xffffe, payload), InputFormat.Ce140f), "fit");
-Reject(() => ce.Rewrap([1]), "size");
 
 // ラベル、表示の設定、ヘッダーのコメント。
 var branching = new Disassembler().Disassemble(InputImage.Read([0x12, 0, 0x06], InputFormat.Raw, 0xB0000));
@@ -163,6 +161,27 @@ foreach (var (raw, meaning) in new (byte[], string)[] {
     var decoded = new Disassembler().Disassemble(InputImage.Read(raw, InputFormat.Raw, 0xfa649));
     Check(decoded.Lines.Single().Note.Contains("decoded: " + meaning), "20-bit address mask meaning");
     RoundTrip(raw, 0xfa649);
+}
+
+// 保存：既定の出力先に置き換えてよいのは、ないファイルか、この逆アセンブラが書いたもの。置き換える前のファイルは .bak に残す。
+string temp = Path.Combine(Path.GetTempPath(), "e500dasm-test-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(temp);
+try {
+    string asm = Path.Combine(temp, "hello.asm");
+    Check(Disassembler.MayReplace(asm), "missing file may be replaced");
+    Disassembler.Save(asm, branching.Source);
+    Check(File.ReadAllText(asm) == branching.Source && !File.Exists(asm + ".bak"), "first save has no backup");
+    File.AppendAllText(asm, "; my note\n");
+    Check(Disassembler.MayReplace(asm), "generated file may be replaced");
+    Disassembler.Save(asm, plain.Source);
+    Check(File.ReadAllText(asm + ".bak").EndsWith("; my note\n") && File.ReadAllText(asm) == plain.Source, "backup keeps notes");
+    File.WriteAllText(asm, "\uFEFF" + branching.Source);
+    Check(Disassembler.MayReplace(asm), "generated file saved with a BOM may be replaced");
+    File.WriteAllText(asm, "        ORG $B8000\n");
+    Check(!Disassembler.MayReplace(asm), "hand-written source is kept");
+    Check(Directory.GetFiles(temp).Length == 2, "no temporary files left");
+} finally {
+    Directory.Delete(temp, true);
 }
 
 Console.WriteLine($"PASS: {checks} checks");

@@ -45,13 +45,38 @@ fetch() {
   else die "curl か wget が要ります。" "curl or wget is needed."; fi
 }
 
-# latest REPOSITORY ENDING FILE: 最新のリリースから、名前に ENDING を含む最初のファイルを FILE に保存する。
-latest() {
+# sha256 FILE: FILE の SHA-256 を出す。
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum "$1"); else sum=$(shasum -a 256 "$1"); fi
+  printf '%s\n' "${sum%% *}"
+}
+
+# find_latest REPOSITORY ENDING: 最新のリリースから、名前に ENDING を含む最初のファイルの URL を ASSET に、
+# SHA-256 の一覧の URL を SUMS に入れる（なければ空）。GitHub に聞けなければ終わる。
+find_latest() {
   releases=$(fetch "https://api.github.com/repos/litchi-gh/$1/releases/latest") || die "GitHub から最新のリリースを調べられません。ネットワークを確かめて、もう一度実行してください。" "Cannot ask GitHub for the latest release. Check the network and run this again."
-  asset=$(printf '%s\n' "$releases" | grep -o '"browser_download_url": *"[^"]*"' | cut -d'"' -f4 | grep -F -- "$2" | head -n 1) || asset=
-  [ -n "$asset" ] || die "最新のリリースに、名前が $2 で終わるファイルがありません: https://github.com/litchi-gh/$1/releases" "The latest release has no file that ends in $2: https://github.com/litchi-gh/$1/releases"
-  say "取得: $asset" "Getting $asset"
-  fetch "$asset" "$3"
+  urls=$(printf '%s\n' "$releases" | grep -o '"browser_download_url": *"[^"]*"' | cut -d'"' -f4) || urls=
+  ASSET=$(printf '%s\n' "$urls" | grep -F -- "$2" | head -n 1) || ASSET=
+  SUMS=$(printf '%s\n' "$urls" | grep 'SHA256[^/]*\.txt$' | head -n 1) || SUMS=
+}
+
+# get_latest FILE: find_latest の ASSET を FILE に保存し、同じリリースの SHA-256 の一覧と比べる。
+get_latest() {
+  [ -n "$SUMS" ] || die "最新のリリースに SHA-256 の一覧がありません: ${ASSET%/*}" "The latest release has no list of SHA-256: ${ASSET%/*}"
+  say "取得: $ASSET" "Getting $ASSET"
+  fetch "$ASSET" "$1"
+  fetch "$SUMS" > "$1.sums"
+  # 一覧の行は「値 *名前」（sha256sum -c の形）。
+  want=$(awk -v n="${ASSET##*/}" '{ f = $2; sub(/^\*/, "", f); sub(/\r$/, "", f) } f == n { print $1; exit }' "$1.sums")
+  [ -n "$want" ] || die "SHA-256 の一覧に ${ASSET##*/} がありません。" "The list of SHA-256 has no ${ASSET##*/}."
+  [ "$(sha256 "$1")" = "$want" ] || die "${ASSET##*/} が壊れています。もう一度実行してください。" "${ASSET##*/} is damaged. Run this again."
+}
+
+# latest REPOSITORY ENDING FILE: 最新のリリースから、名前に ENDING を含む最初のファイルを FILE に保存して確かめる。
+latest() {
+  find_latest "$1" "$2"
+  [ -n "$ASSET" ] || die "最新のリリースに、名前が $2 で終わるファイルがありません: https://github.com/litchi-gh/$1/releases" "The latest release has no file that ends in $2: https://github.com/litchi-gh/$1/releases"
+  get_latest "$3"
 }
 
 # unpack_zip FILE FOLDER: zip を展開する。unzip がなければ python3、それもなければ tar（zip を読める macOS の bsdtar）を使う。
@@ -75,8 +100,7 @@ install_node() {
   [ -n "$line" ] || die "この PC 用の Node.js が見つかりません。" "There is no Node.js for this computer."
   file=${line##* }
   fetch "https://nodejs.org/dist/$NODE_LINE/$file" "$WORK/$file"
-  if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum "$WORK/$file"); else sum=$(shasum -a 256 "$WORK/$file"); fi
-  [ "${sum%% *}" = "${line%% *}" ] || die "Node.js のファイルが壊れています。もう一度実行してください。" "The Node.js file is damaged. Run this again."
+  [ "$(sha256 "$WORK/$file")" = "${line%% *}" ] || die "Node.js のファイルが壊れています。もう一度実行してください。" "The Node.js file is damaged. Run this again."
   mkdir "$WORK/node"
   tar -xzf "$WORK/$file" -C "$WORK/node" --strip-components=1
   rm -rf "$HOME_DIR/node"
@@ -106,11 +130,20 @@ install_extension() {
   mv "$WORK/devtools/extension" "$HOME_DIR/devtools/extension"
 }
 
-# エミュレータを入れる。
+# エミュレータを入れる。この PC 用のものが最新のリリースになければ、知らせて WITH_EMULATOR を空にする。
 install_emulator() {
   if [ -n "$EMULATOR" ]; then cp "$EMULATOR" "$WORK/emulator.tar.gz"
-  elif [ "$SYSTEM" = linux ]; then latest pc-e500_emulator_pockecom "linux-$ARCH.tar.gz" "$WORK/emulator.tar.gz"
-  else latest pc-e500_emulator_pockecom "osx-$ARCH.tar.gz" "$WORK/emulator.tar.gz"; fi
+  else
+    case $SYSTEM in linux) ending=linux-$ARCH.tar.gz ;; *) ending=osx-$ARCH.tar.gz ;; esac
+    find_latest pc-e500_emulator_pockecom "$ending"
+    if [ -z "$ASSET" ]; then
+      say "この CPU（$SYSTEM-$ARCH）用のエミュレータはまだありません。エミュレータと .NET を入れずに進めます（--no-emulator と同じ）。" "There is no emulator for this CPU ($SYSTEM-$ARCH) yet. Going on without the emulator and .NET (as with --no-emulator)." >&2
+      if [ -n "$ROM" ]; then say "ROM はコピーしませんでした: $ROM" "The ROM was not copied: $ROM" >&2; ROM=; fi
+      WITH_EMULATOR=
+      return
+    fi
+    get_latest "$WORK/emulator.tar.gz"
+  fi
   # 今あるものの上に重ねる。ROM と X: ドライブは配布のファイルに入っていないので、そのまま残る。
   mkdir "$WORK/Emulator"
   tar -xzf "$WORK/emulator.tar.gz" -C "$WORK/Emulator" --strip-components=1
@@ -227,10 +260,9 @@ main() {
 
   install_node
   install_extension
-  if [ -n "$WITH_EMULATOR" ]; then
-    install_dotnet
-    install_emulator
-  fi
+  # エミュレータを先に入れる（この PC 用のものがなければ、.NET も入れない）。
+  if [ -n "$WITH_EMULATOR" ]; then install_emulator; fi
+  if [ -n "$WITH_EMULATOR" ]; then install_dotnet; fi
   write_command
   add_path
   if [ -n "$ROM" ]; then copy_rom; fi

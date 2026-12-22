@@ -92,6 +92,8 @@ describe("command line", () => {
     assert.throws(() => parseArguments(["--nope"], new Set()), UsageError);
     assert.throws(() => parseArguments(["--ram"], new Set(["ram"])), UsageError);
     assert.throws(() => parseArguments(["--ram", "--json"], new Set(["ram", "json"])), UsageError);
+    // 短いオプションも、値の書き忘れとみなす（-l という名前のファイルを書かない）
+    assert.throws(() => parseArguments(["a.asm", "-o", "-l"], new Set(["out", "listing"])), UsageError);
     assert.deepEqual([...parseArguments(["--type", "--x"], new Set(["type"])).options], [["type", ["--x"]]]);
     assert.throws(() => defines(parseArguments(["--define", "N=x"], new Set(["define"]))), UsageError);
   });
@@ -230,6 +232,14 @@ describe("command line", () => {
     // SAVE M の形のファイルは、置くアドレスを自分で持っている
     assert.equal(e500("bin", source, "-D", "N=1", "-o", "asm/S.BIN").code, 0);
     assert.match(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").out, /origin=BEC00h/);
+    // もう一度逆アセンブルしても、書き足した注釈は .bak に残る
+    fs.appendFileSync(path.join(root, "asm", "s.asm"), "; my note\n");
+    assert.equal(e500("dis", "asm/S.BIN", "-o", "asm/s.asm").code, 0);
+    assert.match(fs.readFileSync(path.join(root, "asm", "s.asm.bak"), "utf8"), /; my note/);
+    // リストを書けなければ、BIN は前のまま
+    fs.mkdirSync(path.join(root, "asm", "busy.lst"));
+    assert.notEqual(e500("asm", source, "-D", "N=2", "-o", "asm/a.bin", "-l", "asm/busy.lst").code, 0);
+    assert.deepEqual(fs.readFileSync(path.join(root, "asm", "a.bin")), bytes);
 
     // 出力の形（Intel HEX、CE-140F）。CE-140F の形は、bin コマンドの BIN と同じ
     assert.match(e500("asm", source, "-D", "N=1", "-f", "hex").out, /^OK: /);
@@ -333,6 +343,7 @@ describe("command line", () => {
 
     // 失敗したときも、--json なら JSON で答える
     assert.ok(json(e500("bin", "missing.asm", "--json")).error);
+    assert.ok(json(e500("bin", "missing.asm", "--json=true")).error);
     assert.ok(Array.isArray(json(e500("run", put("out/bad.asm", "        MV A,IL\n"), "--json")).issues));
     assert.equal(e500("asm", "out/low.asm", "--out", "--force").code, 2); // オプションは、ほかのオプションの値にならない
   });

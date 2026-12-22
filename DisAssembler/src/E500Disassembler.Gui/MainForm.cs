@@ -1,6 +1,5 @@
 // 逆アセンブラの画面：入力と設定を選び、結果を保存してプレビューに出す。
 using System.Globalization;
-using System.Text;
 
 namespace E500Disassembler.Gui;
 
@@ -140,7 +139,7 @@ internal sealed class MainForm : Form
             SetInput(dialog.FileName);
     }
 
-    /// <summary>入力のファイルを決め、保存先と、先頭の 5 バイトから見分けた形式の初期値を入れる。</summary>
+    /// <summary>入力のファイルを決め、保存先と、先頭の印から見分けた形式の初期値を入れる。</summary>
     /// <param name="path">入力のファイル。フォルダや読めないファイルでもよい（実行したときに知らせる）。</param>
     private void SetInput(string path) {
         input.Text = path;
@@ -150,7 +149,7 @@ internal sealed class MainForm : Form
             byte[] head = new byte[16];
             using var file = File.OpenRead(path);
             bool hasHeader = file.ReadAtLeast(head, head.Length, false) == head.Length;
-            bool saveM = hasHeader && head.AsSpan(0, 5).SequenceEqual(new byte[] { 0xff, 0, 6, 1, 0x10 });
+            bool saveM = hasHeader && head.AsSpan(0, InputImage.Ce140fMagic.Length).SequenceEqual(InputImage.Ce140fMagic);
             format.SelectedIndex = saveM ? 1 : 0;
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
             or NotSupportedException) {
@@ -212,7 +211,7 @@ internal sealed class MainForm : Form
                 ShowBytes = bytes.Checked
             };
             var result = await Task.Run(() => new Disassembler().DisassembleFile(inPath, selected, address, settings));
-            await WriteAsync(outPath, result.Source);
+            await Task.Run(() => Disassembler.Save(outPath, result.Source));
             preview.Text = result.Source;
             status.Text = $"完了: {result.Image.Payload.Length}バイト / {result.InstructionCount}命令 / DB {result.DataByteCount}バイト  →  {outPath}";
         } catch (Exception ex) when (ex is DisassemblyException or IOException or UnauthorizedAccessException
@@ -236,20 +235,4 @@ internal sealed class MainForm : Form
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) == DialogResult.Yes;
-
-    /// <summary>一時ファイルに書いてから名前を変える。途中で書けなくなっても、前の結果は変わらない。</summary>
-    /// <param name="path">保存先のフルパス。フォルダがなければ作る。</param>
-    /// <param name="source">ASM の文字列（BOM のない UTF-8 で書く）。</param>
-    /// <returns>終わるまでのタスク。</returns>
-    private static async Task WriteAsync(string path, string source) {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try {
-            await File.WriteAllTextAsync(temp, source, new UTF8Encoding(false));
-            File.Move(temp, path, true);
-        } finally {
-            if (File.Exists(temp))
-                File.Delete(temp);
-        }
-    }
 }

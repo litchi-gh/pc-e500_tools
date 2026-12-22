@@ -79,6 +79,11 @@ describe("PC-E500 linter", () => {
       ['10 A$="あ"', "E500008"],
       ["10 IF A=2 THEN 999", "E500040"],
       ["10 IF A=2 GOTO *NO", "E500041"],
+      // THEN と ELSE の後ろの GOTO と GOSUB も、1 回だけ報告する
+      ["10 IF A THEN GOTO 99", "E500040"],
+      ["10 IF A THEN GOSUB *X", "E500041"],
+      ['10 IF A=1 THEN PRINT "X" ELSE GOTO 99', "E500040"],
+      ["10 IF A THEN ON B GOTO 10,99", "E500040"],
     ]) {
       const issues = lint(source, pcE500Dialect, options);
       assert.deepEqual(

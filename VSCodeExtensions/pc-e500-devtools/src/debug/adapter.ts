@@ -436,6 +436,7 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
   private async launch(request: Message, args: LaunchArguments): Promise<void> {
     this.args = args;
     let program: Program | undefined;
+    let answered = false; // launch に成功を答えたか
     try {
       // アセンブル。
       if (!args.program) {
@@ -485,6 +486,7 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
       if (args.stopOnEntry && !args.noDebug) this.entryBreakpoint = entry;
       await this.applyBreakpoints();
       this.respond(request);
+      answered = true;
 
       // 実行。
       const speed = args.speed ?? vscode.workspace.getConfiguration("pcE500").get<number>("speed", 1);
@@ -529,7 +531,10 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
     } catch (error) {
       // アセンブルを待っている setBreakpoints にも答えが行くようにする。もう答えてあれば、2 度目は何も起きない。
       this.setProgram(this.program);
-      this.respond(request, false, undefined, error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      // 答えた後の 2 度目の答えは VS Code が捨てるので、デバッグ コンソールに出す。
+      if (answered) this.log(message, "stderr");
+      else this.respond(request, false, undefined, message);
       this.end(true);
     }
   }
@@ -981,15 +986,15 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
   ): Promise<void> {
     const base = (Number(a.memoryReference) + (a.offset ?? 0)) & ADDRESS_MASK;
     const count = a.instructionCount;
-    let offset = a.instructionOffset ?? 0;
+    const offset = a.instructionOffset ?? 0;
     let lines;
     if (offset < 0) {
       const before = Math.min(-offset, MAX_BEFORE);
       lines = await this.machine.disassemble(base, Math.max(1, count - before), before);
-      // 前にさかのぼると、頼んだ数だけ見つからないことがある。数が合うように前を埋める。
+      // さかのぼれるのは MAX_BEFORE 命令までで、それより少なく見つかることもある。
+      // 1 行目が頼まれた位置（offset 命令前）になるように、足りない分を前に埋める。
       const found = lines.filter(l => l.address < base).length;
-      offset = -found;
-      const missing = before - found;
+      const missing = -offset - found;
       const pad = Array.from({ length: missing }, (_, i) => ({
         address: Math.max(0, base - (missing - i) - found),
         bytes: "",

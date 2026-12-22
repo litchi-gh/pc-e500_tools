@@ -92,7 +92,7 @@ public sealed record AssemblyResult(
     /// <returns>見出しの付いたリスト。</returns>
     public string ListingText() {
         const int BytesPerRow = 8;
-        var output = new StringBuilder("Address  Machine code              Source\n");
+        var output = new StringBuilder().AppendLine("Address  Machine code              Source");
         foreach (var line in Listing) {
             string source = $"{Path.GetFileName(line.Source.File)}({line.Source.Number}): {line.Source.Text}";
             if (line.Bytes.Length == 0)
@@ -303,6 +303,17 @@ public sealed class Assembler
                         throw At(source, e.Message);
                     }
                 }
+            } catch (DecoderFallbackException e) {
+                // ReadLines はまとめて読むので、読めないバイトの行は、ファイル全体を読み直した位置から数える。
+                byte[] bytes = File.ReadAllBytes(file);
+                try {
+                    options.SourceEncoding.GetString(bytes);
+                } catch (DecoderFallbackException whole) {
+                    e = whole;
+                }
+                int line = 1 + bytes.AsSpan(0, Math.Clamp(e.Index, 0, bytes.Length)).Count((byte)'\n');
+                throw At(new SourceLine(file, line, ""),
+                    $"Cannot read the source as {options.SourceEncoding.WebName} ({e.Message}); set the encoding with --encoding");
             } finally {
                 active.Remove(file);
             }
@@ -619,7 +630,7 @@ public sealed class Assembler
                 case "INCLUDE":
                     throw new AssemblyException("INCLUDE requires AssembleFile");
                 default:
-                    data = new InstructionEncoder(Eval, pc, strict, LowLabel).Encode(s.Op, s.Args);
+                    data = new InstructionEncoder(Eval, pc, strict, x => LowLabel(x)).Encode(s.Op, s.Args);
                     if (strict && (pc & 0xffff) + data.Length > SegmentSize)
                         throw new AssemblyException("Instruction crosses a 64 KiB segment boundary");
                     break;
@@ -737,10 +748,14 @@ public sealed class Assembler
         /// <summary>式が、いちばん下の 64 KB（00000h〜0FFFFh）にあるラベルを使うか。</summary>
         /// <remarks>分岐の行き先が 10000h 未満の数なら、今の 64 KB の中のアドレスとみなす。ラベルの値ならそのままのアドレスなので、区別が要る。</remarks>
         /// <param name="expression">式。</param>
-        /// <returns>使っていれば true。</returns>
-        private bool LowLabel(string expression) =>
+        /// <param name="visited">見た定数の名前（定数の定義の中も見るので、循環で止まらないように使う）。</param>
+        /// <returns>使っていれば true。定数（<c>EQU</c>）は定義の式の中まで見る。</returns>
+        private bool LowLabel(string expression, HashSet<string>? visited = null) =>
             Regex.Matches(expression, @"[A-Za-z_\.][A-Za-z_0-9\.]*").Any(x =>
-                labels.Contains(x.Value) && previous.TryGetValue(x.Value, out long address) && address <= 0xffff);
+                labels.Contains(x.Value) && previous.TryGetValue(x.Value, out long address) && address <= 0xffff
+                || equs.TryGetValue(x.Value, out var equ) && equ.Statement.Args.Length == 1
+                    && (visited ??= new(StringComparer.OrdinalIgnoreCase)).Add(x.Value)
+                    && LowLabel(equ.Statement.Args[0], visited));
 
         /// <summary>厳密なパスで、名前の値を求める。定数は定義から計算し直し、ラベルは収束した値を使う。</summary>
         /// <param name="name">名前。</param>

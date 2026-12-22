@@ -233,11 +233,9 @@ export class DebugPanel implements vscode.Disposable {
    * @param value 書く値（下位 8 ビットを使う）。
    */
   private async writeMemory(client: EmulatorClient, address: number, value: number): Promise<void> {
-    const internalBottom = 0xc0000 - client.info!.internalKB * 1024;
+    // 内蔵 RAM は 80000h～BFFFFh の中にある。RAM のない所への書き込みは、本体が断る。
     const ram =
-      (address >= internalBottom && address < 0xc0000) ||
-      (client.info!.cardKB > 0 && address >= 0x40000 && address < 0x80000) ||
-      (address >= 0x80000 && address < 0xc0000);
+      (client.info!.cardKB > 0 && address >= 0x40000 && address < 0x80000) || (address >= 0x80000 && address < 0xc0000);
     if (!ram) {
       this.note(
         L(

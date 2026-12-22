@@ -270,6 +270,8 @@ async function runFile(
     return;
   }
 
+  // 取り消されたら本体を止める。長い実行の途中でも、待っている要求がそこで終わる。
+  const stop = token.onCancellationRequested(() => client.dispose());
   try {
     for (const item of items.values()) testRun.started(item);
     await runTests(client, program, spec, {
@@ -280,8 +282,10 @@ async function runFile(
       onResult: result => showResult(testRun, items.get(result.name), result),
     });
   } catch (e) {
-    failAll(messageOf(e));
+    // 取り消したときの失敗は、テストの結果ではない。
+    if (!token.isCancellationRequested) failAll(messageOf(e));
   } finally {
+    stop.dispose();
     client.dispose();
   }
 }

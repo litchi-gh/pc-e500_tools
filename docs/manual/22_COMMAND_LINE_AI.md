@@ -30,7 +30,7 @@ e500: PC-E500 シリーズのプログラムを、書く、確かめる、動か
   e500 run FILE.asm|FILE.bas [--seconds N] [--keys A,B,wait:1] [--type TEXT|--type-file FILE] [--basic LINE|--basic-file FILE] [--png FILE] [--memory ADDRESS:LENGTH|(NAME):LENGTH]
   e500 bin FILE.asm|FILE.bas [-o FILE] [--force]
   e500 help WORD...
-  e500 new NAME [FOLDER] [--kind basicapp|basicgame|app|game|screen|text|routine|minimal]
+  e500 new [KIND] NAME [FOLDER] [--kind basicapp|basicgame|app|game|screen|text|routine|minimal]
   e500 skill [FOLDER]
   e500 setup [--force]
   e500 guide [TOPIC]
@@ -221,7 +221,7 @@ ASM のソースを機械語にします（アセンブル）。`e500asm` と同
 e500 dis 機械語のファイル [-o 出力.asm] [--org アドレス]
 ```
 
-機械語を ASM に戻します（逆アセンブル）。元のファイルは変えません。`SAVE M` や `e500 bin` で作ったファイルは、アドレスがヘッダーに書いてあるので `--org` は要りません。機械語だけのファイル（`e500 asm` の `.bin`）は、`--org BEC00` のように先頭のアドレスを書きます。`-o` を省くと、拡張子を `.asm` にした名前で作ります。その名前のファイルが逆アセンブラの作ったものでなければ、自分のソースを消さないように止まります（`--force` で置き換えます）。ほかのオプションは [e500dasm](15_DISASSEMBLER.md#154-コマンドで使う) と同じです。
+機械語を ASM に戻します（逆アセンブル）。元のファイルは変えません。`SAVE M` や `e500 bin` で作ったファイルは、アドレスがヘッダーに書いてあるので `--org` は要りません。機械語だけのファイル（`e500 asm` の `.bin`）は、`--org BEC00` のように先頭のアドレスを書きます。`-o` を省くと、拡張子を `.asm` にした名前で作ります。その名前のファイルが逆アセンブラの作ったものでなければ、自分のソースを消さないように止まります（`--force` で置き換えます）。置き換えたときは、前のファイルを `.bak` を付けた名前で残します。ほかのオプションは [e500dasm](15_DISASSEMBLER.md#154-コマンドで使う) と同じです。
 
 ### e500 bin
 

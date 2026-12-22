@@ -845,13 +845,22 @@ class Assembly {
   /**
    * 式が、最下位の 64 KB にあるラベルを使っているかどうか。
    * 10000h 未満の数は、ラベルでなければセグメントの中の位置とみなすので、見分けが要る。
+   * EQU で付けた別名は、その定義の式をたどって調べる。
    * @param expression 式。
+   * @param seen たどった EQU の名前。循環を止める。
    * @returns 使っていれば true。
    */
-  private lowLabel(expression: string): boolean {
+  private lowLabel(expression: string, seen = new Set<string>()): boolean {
     const names = expression.match(/[A-Za-z_.][A-Za-z_0-9.]*/g) ?? [];
     return names.some(name => {
       const key = name.toUpperCase();
+      const equ = this.equs.get(key);
+      if (equ !== undefined) {
+        if (seen.has(key)) return false;
+        seen.add(key);
+        const definition = equ.statement.args[0];
+        return definition !== undefined && this.lowLabel(definition, seen);
+      }
       const address = this.labelNames.has(key) ? this.previous.get(key) : undefined;
       return address !== undefined && address <= 0xffffn;
     });
@@ -987,6 +996,19 @@ class Assembly {
   private includedBytes(statement: Statement): Uint8Array {
     const { args } = statement;
     this.requireCount(statement, 1, 3);
+    if (!this.options.host || !this.options.filePath) {
+      // INCLUDE と同じく、保存する前は警告だけにして、中身は空とみなす。
+      if (this.strict) {
+        this.addIssue(
+          "ASM060",
+          (statement.where ? `${statement.where}: ` : "") +
+            L("INCBIN を解決するにはファイルを保存してください。", "Save the file to resolve INCBIN."),
+          statement.whole,
+          "warning",
+        );
+      }
+      return new Uint8Array(0);
+    }
     let content = this.binaryFiles.get(statement);
     if (content === undefined) {
       content = this.readBinary(statement);
@@ -1002,17 +1024,11 @@ class Assembly {
    * INCBIN のファイルを読む。
    * @param statement 文。
    * @returns ファイルの中身。
-   * @throws {AssemblyError} ソースが保存されていないとき、ファイルがないとき。
+   * @throws {AssemblyError} ファイルがないとき。
    */
   private readBinary({ args, file }: Statement): Uint8Array {
     const name = parseString(args[0]);
-    const { host, filePath } = this.options;
-    if (!host || !filePath) {
-      throw new AssemblyError(
-        L("INCBIN を解決するにはファイルを保存してください。", "Save the file to resolve INCBIN."),
-        "ASM060",
-      );
-    }
+    const host = this.options.host!; // 保存してあることは includedBytes が確かめている
     const resolved = findFile(name, file, this.options);
     const content = resolved === undefined ? undefined : host.readBinary(resolved);
     if (resolved === undefined || content === undefined) {

@@ -183,6 +183,14 @@ Golden(string.Concat(Enumerable.Range(0, 50).Select(i => $"e{i} EQU e{i + 1}+1\n
 Golden("DB 1 << later\nlater EQU 3", "08");
 Golden("DB 12/later\nlater EQU 3", "04");
 Golden("PRE $32\nMV (BP+1),(BP+2)", "32C80102");
+Golden("DB $7FFFFFFFFFFFFFFF >> 62", "01");
+
+// いちばん下の 64 KB のラベルは、EQU の別名を通して使っても、ラベルそのものと同じに扱う（今の 64 KB の中とみなさない）。
+foreach (string branch in new[] { "JP", "JR" }) {
+    string low = "ORG $1234\nstart: NOP\nentry EQU start\nORG $B0000\n";
+    Reject(low + branch + " start", "segment");
+    Reject(low + branch + " entry", "segment");
+}
 
 // ---- エラーになるソースと、その文に含まれる言葉 ----
 
@@ -202,7 +210,8 @@ foreach (var (src, message) in new (string, string)[]
     ("a1 EQU a2\na2 EQU a1\nDB a1","Cyclic"),("a1 EQU a1+1","converge"),("a1 EQU missing\nDB a1","Undefined"),
     ("DB \"bad","Unterminated"),("DB '\\q'","escape"),("MV A,,1","Empty"),("MV A,()","Expression"),
     ("ORG $10000\nnear: NOP\nORG $20000\nCALL low\nORG $100\nlow: RET","segment"),("DB '\\xZZ'","hex"),("DB " + new string('(',300) + "1" + new string(')',300),"nested"),
-    ("EQU 2","label"),("DB 1 << 64","Shift"),("DB 999999999999999999999999","Invalid number")
+    ("EQU 2","label"),("DB 1 << 64","Shift"),("DB 999999999999999999999999","Invalid number"),
+    ("DB $FFFFFFFFFFFFFFFF","Invalid number"),("DB 9223372036854775808","Invalid number"),("DB \"\\x 1\"","hex digits")
 })
     Reject(src, message);
 
@@ -230,6 +239,7 @@ foreach (string line in result.IntelHex().Split('\n', StringSplitOptions.RemoveE
 bool rightRange = recovered.Count == 32 && recovered.First().Key == 0xBFFF8 && recovered.Last().Key == 0xC0017;
 Check(eof && rightRange && recovered.Values.All(x => x == 0xa5), "HEX reconstruction");
 Check(result.ListingText().Contains("BFFF8") && result.Origin == 0xBFFF8, "listing/origin");
+Check(result.ListingText().StartsWith("Address  Machine code              Source" + Environment.NewLine), "listing header line end");
 
 // 1 命令だけの符号化は、名前を受け付けない。
 Check(Convert.ToHexString(Assembler.EncodeInstruction("MV", ["A", "$42"], 0xB8000)) == "0842", "single instruction API");
@@ -287,6 +297,20 @@ try {
     string listingText = assembler.AssembleFile(input).ListingText();
     bool showsPath = listingText.Contains(temp, StringComparison.OrdinalIgnoreCase);
     Check(listingText.Contains("日本語.asm(2)") && !showsPath, "listing shows the file name, not the path");
+
+    // その文字コードで読めないバイトは、INCLUDE の中でも、そのファイルの行を示し、--encoding を勧める。
+    // 読む側はまとめて読むので、読めない行は 4 KB より後ろに置く。
+    string sjis = Path.Combine(temp, "sjis.inc");
+    File.WriteAllBytes(sjis, [.. Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("; ascii comment line padding\n", 300))), 0x3B, 0x82, 0xA0, 0x0A]);
+    string outer = Path.Combine(temp, "outer.asm");
+    File.WriteAllText(outer, "NOP\nINCLUDE \"sjis.inc\"");
+    try {
+        assembler.AssembleFile(outer);
+        throw new Exception("Shift_JIS bytes accepted as UTF-8");
+    } catch (AssemblyException e) {
+        bool located = e.Message.Contains("outer.asm(2)") && e.Message.Contains("sjis.inc(301)");
+        Check(located && e.Message.Contains("--encoding"), "decode error location: " + e.Message);
+    }
 
     // 互いに INCLUDE するファイルは断る。
     File.WriteAllText(include, "INCLUDE \"日本語.asm\"");

@@ -626,7 +626,13 @@ function extractTargets(masked: string, firstWord: string, length: number): Targ
     result.push({ kind: value.startsWith("*") ? "label" : "line", value, index });
   };
   if (firstWord === "IF") {
-    for (const m of masked.matchAll(/(?:THEN|ELSE|GOTO|GOSUB)\s*(\d+|\*[A-Z][A-Z0-9]*)/gi)) {
+    // THEN と ELSE の後ろの GOTO などの文は、checkBranches が別の文として調べる。
+    // ここで拾うのは、THEN と ELSE の直後の行き先と、条件の後ろの GOTO と GOSUB だけ。
+    const branch = masked.search(/THEN|ELSE/i);
+    const condition = branch < 0 ? masked : masked.slice(0, branch);
+    const pattern = /(?:THEN|ELSE|GOTO|GOSUB)\s*(\d+|\*[A-Z][A-Z0-9]*)/gi;
+    for (const m of masked.matchAll(pattern)) {
+      if (/^(?:GOTO|GOSUB)/i.test(m[0]) && m.index! >= condition.length) continue;
       add(m[1], m.index! + m[0].length - m[1].length);
     }
     return result;

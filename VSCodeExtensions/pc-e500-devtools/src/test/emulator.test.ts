@@ -222,16 +222,18 @@ describe("emulator (e500dbg)", { skip: available ? false : "e500dbg, e500core.dl
         { "name": "wrong on purpose", "call": "add2", "memory": { "&HBED00": [1, 1] }, "expect": { "registers": { "A": 3 } } },
         { "name": "never returns", "call": "spin", "maxCycles": 20000 },
         { "name": "from BASIC", "basic": "POKE &HBED00,20,22:CALL &HBEC00:PRINT PEEK &HBED02", "expect": { "screen": "42" } },
+        { "name": "error in BASIC", "basic": "CALL &HBEC00)" },
       ]
     }`);
     const results = await runTests(client, program, spec);
     assert.deepEqual(
       results.map(r => r.passed),
-      [true, false, false, true],
+      [true, false, false, true, false],
       JSON.stringify(results, null, 1),
     );
     assert.match(results[1].messages[0], /A: 期待 3/);
     assert.match(results[2].messages[0], /戻りませんでした/);
+    assert.match(results[4].messages.join("\n"), /実際 error/);
   });
 
   it("takes a step past the end of a direct call for its return", async () => {

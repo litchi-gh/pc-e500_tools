@@ -213,6 +213,9 @@ internal static class Program
             return false;
         // S の下の 3 バイト。RET なら上の 2 バイト（下位 16 ビット）、RETF なら 3 バイト全部（20 ビット）がリターンアドレス。
         var popped = m.Read((int)(stack - 3) & 0xfffff, 3);
+        // S が 0～2 だと FFFFFh で切れて 3 バイトに足りない。戻り先は読めないので、まだ中とみなす。
+        if (popped.Length < 3)
+            return true;
         return (popped[1] | popped[2] << 8) != (pc & 0xffff) && (popped[0] | popped[1] << 8 | (popped[2] & 15) << 16) != pc;
     }
 

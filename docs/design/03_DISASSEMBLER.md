@@ -39,7 +39,7 @@ Core は `E500Assembler.Core` を参照します。`e500dbg` も逆アセンブ�
 |---|---|
 | `InputImage(Payload, Origin, Format, Header)` | 本体、先頭のアドレス、形式、元のヘッダー（CE-140F だけ 16 バイト） |
 | `DecodedLine(Address, Bytes, Mnemonic, Operands, Note, BranchTarget)` | 出力 1 行。`Mnemonic` は `DB` と `PRE` も含む |
-| `DisassemblerOptions` | `GenerateLabels` `ShowAddresses` `ShowBytes` `LabelPrefix`（既定 `L`） |
+| `DisassemblerOptions` | `GenerateLabels` `ShowAddresses` `ShowBytes` |
 | `DisassemblyResult(Image, Lines, Source)` | 行の一覧と ASM の文字列。`InstructionCount`、`DataByteCount` |
 
 ## 3.2 往復の保証
@@ -170,7 +170,7 @@ LB8009:
 2. `BranchTarget` が集合にあるものだけを、アドレスの順にラベルにする。
 3. 出力のとき、行き先にラベルがある分岐は、オペランドをラベルに置き換える。
 
-置き換えても符号は変わりません。`JP` は 64 KB の中のアドレス、`JR` は距離に直されるからです。`LabelPrefix` は英字か `_` で始まるものだけです。
+置き換えても符号は変わりません。`JP` は 64 KB の中のアドレス、`JR` は距離に直されるからです。
 
 ## 3.6 入力の検査
 
@@ -198,7 +198,7 @@ CE-140F の形式では、先頭の 5 バイト、終わりの 5 バイト、長
 | 形式 | 必ず指定 | 選んだファイルで初期値を切り替え |
 | アドレスの書式 | `Assembler.ParseAddress`（共用） | `RawOrigin`（接頭辞と `h` を順に取る。`_` は使えない） |
 | 処理 | 同期 | 別スレッド（`Task.Run`）。終わるまでボタンを押せない |
-| 出力 | 一時ファイルに書いてから置き換え | 同じ。画面にも表示 |
+| 出力 | 一時ファイルに書いてから置き換え（`Disassembler.Save`）。前のファイルは `.bak` に残す | 同じ。画面にも表示 |
 | 動く OS | Windows、Linux、macOS | Windows |
 
 どちらも、出力先が入力と同じなら断ります。

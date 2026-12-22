@@ -5,6 +5,8 @@
 """
 from pathlib import Path
 import ctypes
+import os
+import stat
 import subprocess
 import sys
 
@@ -62,6 +64,16 @@ before = binary.read_bytes()
 source.write_text("MV A,256\n", encoding="utf-8")
 error = run(source, "-o", binary, ok=False)
 assert "(1): error:" in error.stderr and binary.read_bytes() == before
+
+# リストを置き換えられなければ（Windows の読み取り専用のファイル）、本体も前のまま残り、エラーに置き換えられないパスが出る
+if sys.platform == "win32":
+    source.write_text("DB 9\n", encoding="utf-8")
+    os.chmod(listing, stat.S_IREAD)
+    try:
+        error = run(source, "-o", binary, "-l", listing, ok=False)
+    finally:
+        os.chmod(listing, stat.S_IREAD | stat.S_IWRITE)
+    assert str(listing) in error.stderr and binary.read_bytes() == before, error.stderr
 
 # 文字コード：Shift-JIS は --encoding を付ければ読め、付けなければ（UTF-8 として）エラーになる
 source.write_bytes("; 日本語コメント\nDB 42\n".encode("shift_jis"))

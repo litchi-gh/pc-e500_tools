@@ -111,7 +111,8 @@ const out = path.resolve(here, SETTINGS.out);
 // ---- e500 のツールの場所（pc-e500-devtools 拡張機能か pc-e500-tools パッケージ）----
 
 /**
- * e500 のツールのフォルダを探す。環境変数 E500_TOOLS、このファイルの近く、PATH、VS Code の拡張機能、npx の順。
+ * e500 のツールのフォルダを探す。環境変数 E500_TOOLS、このファイルの近く、PATH（install.sh のコマンド e500 も）、VS Code の拡張機能、npx の順。
+ * install.sh で入れたものなら、そのコマンド e500 と同じ環境変数も決める（useInstalled）。
  * @returns {string} 見つかった最初のフォルダ（この中の out/ を読み込む）。
  * @throws {Error} どこにもないとき。
  */
@@ -135,10 +136,18 @@ function findTools() {
   );
 
   // PATH の e500
+  let installed;
   for (const dir of (process.env.PATH || "").split(path.delimiter)) {
     for (const name of ["e500", "e500.cmd"]) {
       const command = path.join(dir, name);
       if (!fs.existsSync(command)) continue;
+      // install.sh が書いた ~/.local/bin/e500（入れた先 base の devtools/extension を呼ぶ）
+      const base = installBase(command);
+      if (base) {
+        const tools = path.join(base, "devtools", "extension");
+        installed ??= { base, tools };
+        list.push(tools);
+      }
       try {
         // npm のパッケージ（Windows は PATH のフォルダの中、ほかは ../lib の中）
         list.push(path.resolve(path.dirname(fs.realpathSync(command)), ".."));
@@ -185,7 +194,44 @@ function findTools() {
       "e500 のツールが見つかりません。環境変数 E500_TOOLS に、bin/e500 があるフォルダ（pc-e500-devtools か pc-e500-tools）を入れてください。",
     );
   }
+  if (installed && found === installed.tools) useInstalled(installed.base);
   return found;
+}
+
+/**
+ * install.sh が書いたコマンド e500 なら、その中の入れた先（base='...' の行）を返す。
+ * @param {string} command PATH にあった e500。
+ * @returns {string | undefined} 入れた先のフォルダ。install.sh のものでなければ undefined。
+ */
+function installBase(command) {
+  try {
+    const text = fs.readFileSync(command, "utf8");
+    if (!text.includes("# Written by install.sh")) return undefined;
+    const line = /^base='(.*)'$/m.exec(text);
+    // install.sh は ' を '\'' と書く
+    return line ? line[1].replace(/'\\''/g, "'") : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * install.sh のコマンド e500 と同じに、入れた先の .NET とエミュレータを使うよう、この処理の環境変数を決める。
+ * すでに決まっているものは変えない。
+ * @param {string} base 入れた先のフォルダ（~/pockecom など）。
+ */
+function useInstalled(base) {
+  const env = process.env;
+  env.E500_TOOLS ??= path.join(base, "devtools", "extension");
+  const dotnet = path.join(base, "dotnet");
+  if (fs.existsSync(path.join(dotnet, "dotnet"))) {
+    env.DOTNET_ROOT ??= dotnet;
+    if (!(env.PATH || "").split(path.delimiter).includes(dotnet)) env.PATH = dotnet + path.delimiter + (env.PATH || "");
+    // ランタイムだけでは、言葉ごとのライブラリが入らない
+    env.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT ??= "1";
+  }
+  const emulator = path.join(base, "Emulator");
+  if (!env.PCE500_EMULATOR && fs.existsSync(emulator)) env.PCE500_EMULATOR = emulator;
 }
 
 // ---- ffmpeg ----

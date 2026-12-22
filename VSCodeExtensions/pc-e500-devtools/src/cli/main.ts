@@ -146,7 +146,7 @@ const COMMANDS: Record<string, Command> = {
   new: {
     options: ["force", "kind"],
     run: newCommand,
-    usage: "new NAME [FOLDER] [--kind basicapp|basicgame|app|game|screen|text|routine|minimal]",
+    usage: "new [KIND] NAME [FOLDER] [--kind basicapp|basicgame|app|game|screen|text|routine|minimal]",
   },
   skill: { options: ["force"], run: skillCommand, usage: "skill [FOLDER]" },
   setup: { options: ["force", "home"], run: setupCommand, usage: "setup [--force]" },
@@ -253,9 +253,9 @@ function keepSources(targets: readonly string[], sources: readonly string[]): vo
 }
 
 /**
- * ファイルをまとめて書く。1 つでも書けなければ、どれも書き換えない。
- * いったん隣に .tmp で全部書き、そろってから名前を変える。
- * @param outputs [書くファイル, 中身] の並び。フォルダがなければ作る。
+ * ファイルをまとめて書く。いったん隣に .tmp で全部書き、そろってから名前を変える。
+ * 本体（並びの先頭）は最後に置き換えるので、ほかを置き換えられなければ、本体は前のまま残る。
+ * @param outputs [書くファイル, 中身] の並び。先頭が本体。フォルダがなければ作る。
  * @throws {UsageError} 出力がフォルダのとき。書けないときは、そのエラーをそのまま投げる。
  */
 function writeAll(outputs: ReadonlyArray<readonly [string, string | Uint8Array]>): void {
@@ -277,7 +277,16 @@ function writeAll(outputs: ReadonlyArray<readonly [string, string | Uint8Array]>
       staged.push([temp, target]);
       fs.writeFileSync(temp, data);
     }
-    for (const [temp, target] of staged) fs.renameSync(temp, target);
+    for (const [temp, target] of [...staged].reverse()) {
+      try {
+        fs.renameSync(temp, target);
+      } catch (error) {
+        throw new Error(
+          L(`${target} を書けません: `, `Cannot write ${target}: `) +
+            (error instanceof Error ? error.message : String(error)),
+        );
+      }
+    }
   } finally {
     for (const [temp] of staged) fs.rmSync(temp, { force: true });
   }
@@ -413,6 +422,8 @@ function disCommand(args: Arguments): number {
       addresses: enabled("addresses"),
       bytes: enabled("bytes"),
     });
+    // 逆アセンブラの出力に書き足した注釈が消えないよう、前のファイルを .bak に残す（e500dasm と同じ）。
+    if (fs.existsSync(out) && fs.statSync(out).isFile()) fs.copyFileSync(out, out + ".bak");
     writeAll([[out, result.source]]);
     print(
       `OK: ${result.image.payload.length} bytes, origin=${hex5(result.image.origin)}h, ${result.instructions} instructions, ${result.dataBytes} DB bytes -> ${path.resolve(out)}`,
@@ -1568,7 +1579,8 @@ export async function main(args: readonly string[]): Promise<number> {
     return await command.run(parsed);
   } catch (error) {
     note(error instanceof Error ? error.message : String(error));
-    if (rest.includes("--json")) {
+    // --json=true も --json と同じ（parseArguments に合わせる）。
+    if (rest.some(a => /^--json(?:=true)?$/i.test(a))) {
       print(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }, undefined, 1));
     }
     if (error instanceof UsageError && command) note(`e500 ${command.usage}`);

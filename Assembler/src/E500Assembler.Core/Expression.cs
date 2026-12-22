@@ -207,11 +207,14 @@ internal sealed class Expression(string text, Func<string, long> symbol, long pc
         // Convert.ToInt64 は 0x の付いた文字列も受けるので、先に 16 進の数字だけかを調べる。
         if (radix == 16 && !digits.All(Uri.IsHexDigit))
             throw new AssemblyException($"Invalid number: {text[start..pos]}");
+        // 16 進と 2 進の Convert.ToInt64 は、64 桁目が立つと負の数になるので、符号なしで読んでから範囲を調べる。
         try {
-            return Convert.ToInt64(digits, radix);
+            ulong value = Convert.ToUInt64(digits, radix);
+            if (value <= long.MaxValue)
+                return (long)value;
         } catch (Exception e) when (e is FormatException or OverflowException or ArgumentException) {
-            throw new AssemblyException($"Invalid number: {text[start..pos]}");
         }
+        throw new AssemblyException($"Invalid number: {text[start..pos]}");
     }
 
     /// <summary>start からの名前を読み、その値を返す。後ろに ( があれば関数 LOW（下位 8 ビット）・HIGH（次の 8 ビット）・BANK（ビット 16〜19）を計算する。</summary>
@@ -348,7 +351,7 @@ internal static class Syntax
                     if (i + 2 >= s.Length - 1)
                         throw new AssemblyException("\\x needs two hex digits");
                     string hex = s.Substring(i + 1, 2);
-                    if (!byte.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b))
+                    if (!byte.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte b))
                         throw new AssemblyException("\\x needs two hex digits");
                     c = (char)b;
                     i += 2;

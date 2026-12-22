@@ -60,7 +60,7 @@ fs.writeFileSync(
       repository: { type: "git", url: `git+${repository}.git` },
       homepage: repository,
       bin: { e500: "out/cli/main.js" },
-      engines: { node: ">=18" },
+      engines: { node: ">=18.17" }, // readdirSync の recursive
     },
     undefined,
     2,

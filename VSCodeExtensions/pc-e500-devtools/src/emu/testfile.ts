@@ -1014,7 +1014,9 @@ class CaseRunner {
       wanted !== undefined
         ? state !== wanted
         : state === "menu" ||
-          (!this.program && (state === "error" || (this.call !== undefined && state === "running")));
+          // BASIC の行を打ったテストでは、エラーで止まったら、アセンブリのプログラムでも失敗にする。
+          (state === "error" && (!this.program || this.line !== undefined)) ||
+          (!this.program && this.call !== undefined && state === "running");
     if (wrong) {
       const error = this.error;
       this.messages.push(

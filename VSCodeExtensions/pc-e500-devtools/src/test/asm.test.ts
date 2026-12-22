@@ -440,6 +440,10 @@ describe("SC62015 assembler", () => {
     const missing = lintAsm('INCLUDE "nothere.inc"\nRET', options);
     assert.equal(missing[0].code, "ASM060");
     assert.equal(lintAsm('INCLUDE "x.inc"')[0].severity, "warning");
+    assert.deepEqual(
+      lintAsm('INCBIN "x.bin"\nDB 1').map(i => [i.code, i.severity]),
+      [["ASM060", "warning"]],
+    );
   });
 
   it("reports what is undefined in an EQU without calling it circular", () => {
@@ -473,6 +477,14 @@ describe("SC62015 assembler", () => {
       issues.some(i => /64 KiB/.test(i.message)),
       JSON.stringify(issues),
     );
+    // EQU で付けた別名でも同じ。別の 64 KB の同じ位置へ黙って飛ばない
+    for (const jump of ["JP", "JR"]) {
+      const viaAlias = lintAsm(`ORG $10000\n${jump} alias\nORG $FFF0\nlow: RET\nalias EQU low`);
+      assert.ok(
+        viaAlias.some(i => i.severity === "error"),
+        `${jump}: ${JSON.stringify(viaAlias)}`,
+      );
+    }
   });
 
   it("says that a define is not a number", () => {

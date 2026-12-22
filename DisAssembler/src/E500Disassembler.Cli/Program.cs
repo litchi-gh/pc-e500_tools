@@ -45,7 +45,7 @@ static int Run(string[] args) {
         ShowAddresses = options.Addresses,
         ShowBytes = options.Bytes
     });
-    Write(outputPath, result.Source);
+    Disassembler.Save(outputPath, result.Source);
     Console.WriteLine($"OK: {result.Image.Payload.Length} bytes, origin={result.Image.Origin:X5}h, {result.InstructionCount} instructions, {result.DataByteCount} DB bytes -> {outputPath}");
     return 0;
 }
@@ -105,21 +105,6 @@ static bool ReadArguments(string[] args, CommandLine options) {
         }
     }
     return true;
-}
-
-/// <summary>一時ファイルに書いてから名前を変える。途中で書けなくなっても、前の結果は変わらない。</summary>
-/// <param name="path">出力先のフルパス。フォルダがなければ作る。</param>
-/// <param name="source">ASM の文字列（BOM のない UTF-8 で書く）。</param>
-static void Write(string path, string source) {
-    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-    string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-    try {
-        File.WriteAllText(temp, source, new UTF8Encoding(false));
-        File.Move(temp, path, true);
-    } finally {
-        if (File.Exists(temp))
-            File.Delete(temp);
-    }
 }
 
 /// <summary>アドレスを読む。書き方は e500asm と同じ（いつも 16 進）。</summary>

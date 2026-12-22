@@ -21,6 +21,9 @@ public sealed class DisassemblyException(string message) : Exception(message);
 /// <param name="Header">元のヘッダー（CE-140F は 16 バイト、RAW は長さ 0）。</param>
 public sealed record InputImage(byte[] Payload, int Origin, InputFormat Format, byte[] Header)
 {
+    /// <summary>CE-140F の <c>SAVE M</c> の機械語のファイルの、先頭 5 バイトの印。</summary>
+    public static ReadOnlySpan<byte> Ce140fMagic => [0xff, 0, 6, 1, 0x10];
+
     /// <summary>CE-140F の <c>SAVE M</c> のヘッダーの長さ。</summary>
     private const int HeaderLength = 16;
 
@@ -58,7 +61,7 @@ public sealed record InputImage(byte[] Payload, int Origin, InputFormat Format, 
             throw new DisassemblyException("CE-140F input uses the header address; --org is for RAW only");
         if (file.Length < HeaderLength)
             throw new DisassemblyException("CE-140F file is shorter than its 16-byte header");
-        if (!file.AsSpan(0, 5).SequenceEqual(new byte[] { 0xff, 0, 6, 1, 0x10 }))
+        if (!file.AsSpan(0, Ce140fMagic.Length).SequenceEqual(Ce140fMagic))
             throw new DisassemblyException("Not a CE-140F SAVE M machine-code header (expected FF 00 06 01 10)");
         if (!file.AsSpan(TailAt, 2).SequenceEqual(new byte[] { 0, 0x0f }))
             throw new DisassemblyException("Unsupported CE-140F header tail (expected 00 0F after the run address)");
@@ -82,16 +85,6 @@ public sealed record InputImage(byte[] Payload, int Origin, InputFormat Format, 
         if (new FileInfo(path).Length > AddressSpace + HeaderLength)
             throw new DisassemblyException("Input exceeds the SC62015 1 MiB address space plus header");
         return Read(File.ReadAllBytes(path), format, rawOrigin);
-    }
-
-    /// <summary>本体に元のヘッダーを付け直す。</summary>
-    /// <param name="payload">本体。ヘッダーに長さが入っているので、元と同じ長さでなければならない。</param>
-    /// <returns>ファイルの中身。</returns>
-    /// <exception cref="DisassemblyException">長さが違う。</exception>
-    public byte[] Rewrap(byte[] payload) {
-        if (payload.Length != Payload.Length)
-            throw new DisassemblyException("Payload size changed; the saved header cannot be reused unchanged");
-        return [.. Header, .. payload];
     }
 
     /// <summary>20 ビットのアドレス空間に収まるかを確かめる。</summary>

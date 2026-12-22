@@ -9,6 +9,8 @@ param(
     [switch]$SkipTests,
     [string[]]$Runtime = @('win-x64', 'linux-x64', 'linux-arm64', 'osx-x64', 'osx-arm64')
 )
+# powershell -File (dist.cmd) passes "-Runtime a,b" as one string "a,b".
+$Runtime = @($Runtime | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $tar = Join-Path $env:SystemRoot 'System32\tar.exe'   # bsdtar: zip, and modes from an mtree list

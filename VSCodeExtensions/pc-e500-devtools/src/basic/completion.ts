@@ -1,4 +1,5 @@
 // BASIC のプログラムの、ある場所に何を書けるか、そこの語が何かを調べる。VS Code の API は使わない。
+import { pcE500Dialect } from "../dialects/pcE500";
 import { BASIC_HELP, keywordOf } from "./help";
 
 /** カーソルの位置に何を書けるか。 */
@@ -25,27 +26,11 @@ const TARGET =
  */
 function codeBefore(before: string): string | undefined {
   let quote = false;
-  // 今の文が始まる桁。REM が文の先頭にあるかどうかを見るのに使う。
-  let start = 0;
   for (let i = 0; i < before.length; i++) {
-    const c = before[i];
-    if (c === '"') {
+    if (before[i] === '"') {
       quote = !quote;
-    } else if (quote) {
-      continue;
-    } else if (c === "'") {
-      return undefined;
-    } else if (c === ":") {
-      start = i + 1;
-    } else if (
-      // REM は、行番号とラベルを除いた文の先頭にあるときだけ注釈になる。
-      /^REM(?![A-Z0-9])/i.test(before.slice(i)) &&
-      before
-        .slice(start, i)
-        .trim()
-        .replace(/^\d+\s*/, "")
-        .replace(/^\*[A-Z][A-Z0-9]*\s*/i, "") === ""
-    ) {
+    } else if (!quote && pcE500Dialect.isCommentStart(before, i)) {
+      // 注釈の始まりの判定は、リンターと同じものを使う（THEN と ELSE の後ろの REM も注釈）。
       return undefined;
     }
   }
@@ -120,7 +105,7 @@ export interface BasicNames {
  */
 export function basicNames(source: string): BasicNames {
   const names: BasicNames = { lines: new Map(), labels: new Map(), variables: new Set() };
-  source.split(/\r?\n/).forEach((text, row) => {
+  source.split(/\r\n?|\n/).forEach((text, row) => {
     const numbered = /^\s*(\d+)\s*(.*)$/.exec(text);
     const body = numbered ? numbered[2] : text;
     if (numbered && !names.lines.has(Number(numbered[1]))) names.lines.set(Number(numbered[1]), body.trim());

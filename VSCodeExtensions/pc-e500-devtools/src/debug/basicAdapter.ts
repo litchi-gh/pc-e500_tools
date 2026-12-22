@@ -94,6 +94,8 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
   private lastVariables: BasicVariable[] = [];
   /** lastVariables と一緒に読んだ、プログラムが使う A〜Z。 */
   private lastLetters: ReadonlySet<string> = new Set();
+  /** 配列の名前。ARRAYS + 位置 が、その配列の variablesReference。読み直しで変数が増えても番号が変わらない。 */
+  private readonly arrayNames: string[] = [];
   /** デバッグが終わったら true。 */
   private ended = false;
 
@@ -309,6 +311,7 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
    */
   private async launch(request: Message, args: BasicLaunchArguments): Promise<void> {
     this.args = args;
+    let answered = false; // launch に成功を答えたか
     try {
       if (!args.program) {
         throw new Error(
@@ -348,6 +351,7 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
       // ブレークポイントが全部届くのを待ってから RUN する。
       await this.configured;
       this.respond(request);
+      answered = true;
       await client.speed(this.speed);
       const first = await session.runToFirstLine();
       this.log(
@@ -375,7 +379,10 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
     } catch (error) {
       // LOAD を待っている setBreakpoints にも答えが行くようにする。もう答えてあれば、2 度目は何も起きない。
       this.setReady(this.session);
-      this.respond(request, false, undefined, error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      // 答えた後の 2 度目の答えは VS Code が捨てるので、デバッグ コンソールに出す。
+      if (answered) this.log(message, "stderr");
+      else this.respond(request, false, undefined, message);
       this.end(true);
     }
   }
@@ -584,6 +591,16 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
   }
 
   /**
+   * 配列の名前の番号を返す。初めての名前なら、新しい番号を付ける。
+   * @param name 配列の名前（「A()」の形）。
+   * @returns arrayNames の中の位置。
+   */
+  private arrayReference(name: string): number {
+    const index = this.arrayNames.indexOf(name);
+    return index >= 0 ? index : this.arrayNames.push(name) - 1;
+  }
+
+  /**
    * 変数を返す。止まっている間は、1 度読んだものを使い回す。
    * @returns 名前の順の変数。使っていない A〜Z も含む。
    */
@@ -610,17 +627,16 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
     let variables: unknown[];
     if (ref >= ARRAYS) {
       // 配列の要素。
-      const array = all[ref - ARRAYS];
+      const name = this.arrayNames[ref - ARRAYS];
+      const array = all.find(v => v.kind === "array" && v.name === name);
       const start = a.start ?? 0;
       variables = (array?.elements ?? [])
         .slice(start, a.count ? start + a.count : undefined)
-        .map(e => ({ name: array.name.replace("()", "") + e.index, value: e.value, variablesReference: 0 }));
+        .map(e => ({ name: name.replace("()", "") + e.index, value: e.value, variablesReference: 0 }));
     } else {
-      // 配列の組の番号は全部の変数での順番なので、使っていない A〜Z を除く前に番号を付ける。
       variables = all
-        .map((variable, i) => ({ variable, i }))
-        .filter(({ variable }) => isShown(variable, this.lastLetters))
-        .map(({ variable, i }) => ({
+        .filter(variable => isShown(variable, this.lastLetters))
+        .map(variable => ({
           name: variable.name,
           value:
             variable.kind === "array"
@@ -630,7 +646,7 @@ export class BasicDebugAdapter implements vscode.DebugAdapter {
                 )
               : variable.value,
           type: variable.kind,
-          variablesReference: variable.kind === "array" ? ARRAYS + i : 0,
+          variablesReference: variable.kind === "array" ? ARRAYS + this.arrayReference(variable.name) : 0,
           indexedVariables: variable.elements?.length,
         }));
     }

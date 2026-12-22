@@ -155,7 +155,7 @@ static List<(string Path, byte[] Data)> Outputs(AssemblyResult result, CommandLi
     return outputs;
 }
 
-/// <summary>すべてを一時ファイルに書いてから、まとめて名前を変える。途中で書けなくなっても、前の結果は変わらない。</summary>
+/// <summary>すべてを一時ファイルに書いてから、まとめて名前を変える。一時ファイルを書けなければ、前の結果は変わらない。</summary>
 /// <param name="outputs">パスと中身の並び。フォルダがなければ作る。</param>
 static void WriteAll(List<(string Path, byte[] Data)> outputs) {
     var staged = new List<(string Target, string Temp)>();
@@ -167,8 +167,14 @@ static void WriteAll(List<(string Path, byte[] Data)> outputs) {
             staged.Add((path, temp));
             File.WriteAllBytes(temp, item.Data);
         }
-        foreach (var item in staged)
-            File.Move(item.Temp, item.Target, true);
+        // 本体（並びの先頭）は最後に置き換える。リストかシンボルを置き換えられなければ、本体は前のまま残る。
+        foreach (var item in Enumerable.Reverse(staged)) {
+            try {
+                File.Move(item.Temp, item.Target, true);
+            } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+                throw new IOException($"Cannot write {item.Target}: {e.Message}", e);
+            }
+        }
     } finally {
         foreach (var item in staged) {
             if (File.Exists(item.Temp))

@@ -392,6 +392,14 @@ describe("debug adapter (DAP)", { skip: available ? false : "e500dbg, e500core.d
     });
     assert.equal(dis.body.instructions.length, 6);
     assert.ok(dis.body.instructions.some((i: { symbol?: string }) => i.symbol === "START"));
+    // さかのぼれる 400 命令より前を頼まれても、基準の命令は頼まれた位置（500 行目）に来る
+    const far = await request("disassemble", {
+      memoryReference: "0xBEC00",
+      instructionOffset: -500,
+      instructionCount: 501,
+    });
+    assert.equal(far.body.instructions.length, 501);
+    assert.equal(far.body.instructions[500].address, "0xBEC00");
 
     // IOCS の呼び出しをまたいで進む（液晶に文字が出る）
     await request("next", { threadId: 1 });
@@ -454,6 +462,32 @@ describe("debug adapter (DAP)", { skip: available ? false : "e500dbg, e500core.d
     assert.equal(bps.success, true);
     second.dispose();
     fs.rmSync(bad, { force: true });
+  });
+
+  it("shows a failure that comes after the launch was answered", async () => {
+    const { E500DebugAdapter } = require("../debug/adapter") as typeof import("../debug/adapter.js");
+    const { MachineHub } = require("../emu/hub") as typeof import("../emu/hub.js");
+    const messages: Msg[] = [];
+    const third = new E500DebugAdapter(new MachineHub() as never, extensionRoot, () => undefined);
+    third.onDidSendMessage(m => messages.push(m as Msg));
+
+    // レジスタの値の名前を書き間違えると、launch に答えた後で失敗する
+    third.handleMessage({ seq: 1, type: "request", command: "initialize", arguments: {} });
+    third.handleMessage({
+      seq: 2,
+      type: "request",
+      command: "launch",
+      arguments: { program, mode: "direct", registers: { X: "NOSUCHNAME" } },
+    });
+    third.handleMessage({ seq: 3, type: "request", command: "configurationDone", arguments: {} });
+    for (let i = 0; i < 400 && !messages.some(m => m.event === "terminated"); i++) {
+      await new Promise(r => setTimeout(r, 50));
+    }
+    third.dispose();
+    assert.ok(
+      messages.some(m => m.event === "output" && m.body?.category === "stderr" && /NOSUCHNAME/.test(m.body.output)),
+      JSON.stringify(messages.filter(m => m.event === "output")),
+    );
   });
 });
 
