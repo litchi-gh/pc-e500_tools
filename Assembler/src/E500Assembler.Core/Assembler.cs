@@ -298,10 +298,17 @@ public sealed class Assembler
                 // END の後ろは読まないので、読めないバイトは、その行まで来たときだけエラーにする。
                 // ReadLines はまとめて読むので、読めないバイトの行は、先にファイル全体から数えておく。
                 byte[] bytes = File.ReadAllBytes(file);
+                // ReadLines は BOM があれば指定より BOM の文字コードで読むので、確かめるのも同じ文字コードにする。
+                // UTF-16、UTF-32 の BOM のファイルは確かめない（ReadLines が読めない所を置き換える）。
+                var head = bytes.AsSpan();
+                Encoding? strict = head.StartsWith((byte[])[0xEF, 0xBB, 0xBF]) ? new UTF8Encoding(false, true)
+                    : head.StartsWith((byte[])[0xFF, 0xFE]) || head.StartsWith((byte[])[0xFE, 0xFF])
+                        || head.StartsWith((byte[])[0x00, 0x00, 0xFE, 0xFF]) ? null
+                    : options.SourceEncoding;
                 DecoderFallbackException? bad = null;
                 int badLine = 0;
                 try {
-                    options.SourceEncoding.GetString(bytes);
+                    strict?.GetString(bytes);
                 } catch (DecoderFallbackException e) {
                     bad = e;
                     // ReadLines と同じく、LF、CR LF、CR だけの 3 つを行の終わりとして数える。
@@ -321,7 +328,7 @@ public sealed class Assembler
                     var source = new SourceLine(file, ++number, text);
                     if (number == badLine)
                         throw At(source,
-                            $"Cannot read the source as {options.SourceEncoding.WebName} ({bad!.Message}); set the encoding with --encoding");
+                            $"Cannot read the source as {strict!.WebName} ({bad!.Message}); set the encoding with --encoding");
                     try {
                         Add(Parse(source), file);
                     } catch (Exception e) when (e is AssemblyException or IOException) {

@@ -340,6 +340,20 @@ try {
     File.WriteAllText(Path.Combine(temp, "end.inc"), " RET\n END\n");
     File.WriteAllBytes(afterEnd, [.. Encoding.ASCII.GetBytes("INCLUDE \"end.inc\"\n"), .. sjisComment]);
     Check(assembler.AssembleFile(afterEnd).Binary.Length == 1, "undecodable bytes after END in an INCLUDE file");
+    // BOM 付きの UTF-8 は、--encoding の指定より BOM で読む。BOM の後ろの壊れた UTF-8 は、今までどおり行を示す。
+    string bom = Path.Combine(temp, "bom.asm");
+    File.WriteAllBytes(bom, [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(" RET ; あ\n")]);
+    var ascii = new AssemblerOptions {
+        SourceEncoding = Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback)
+    };
+    Check(assembler.AssembleFile(bom, ascii).Binary.Length == 1, "UTF-8 with a BOM under another --encoding");
+    File.WriteAllBytes(bom, [0xEF, 0xBB, 0xBF, .. Encoding.ASCII.GetBytes(" RET\n"), .. sjisComment]);
+    try {
+        assembler.AssembleFile(bom);
+        throw new Exception("broken UTF-8 after a BOM accepted");
+    } catch (AssemblyException e) {
+        Check(e.Message.Contains("bom.asm(2)") && e.Message.Contains("utf-8"), "broken UTF-8 after a BOM: " + e.Message);
+    }
 
     // 65 段の INCLUDE は、再帰でなく深さのエラー。64 段までは読める。
     for (int i = 0; i < 65; i++)
