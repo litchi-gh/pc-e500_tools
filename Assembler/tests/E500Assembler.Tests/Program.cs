@@ -190,7 +190,17 @@ foreach (string branch in new[] { "JP", "JR" }) {
     string low = "ORG $1234\nstart: NOP\nentry EQU start\nORG $B0000\n";
     Reject(low + branch + " start", "segment");
     Reject(low + branch + " entry", "segment");
+    // 今のアドレスの $ で決めた定数も、値が 0FFFFh 以下ならその位置のラベルと同じ。
+    Reject("ORG $1234\nentry EQU $\nRET\nORG $B0000\n" + branch + " entry", "segment");
 }
+Golden("ORG $B0000\nhere EQU $\nJP here", "020000");
+// 定数が 10000 段つながっても、呼び出しのスタックがあふれない。
+Check(assembler.AssembleText("e0 EQU $10\n" + string.Concat(Enumerable.Range(1, 9999).Select(i => $"e{i} EQU e{i - 1}\n")) + "JR e9999").Binary.Length == 2, "deep EQU chain in a branch");
+
+// .sym の負の定数（64 ビットの 2 の補数の 16 進）は、そのまま読み直せる。
+Check(assembler.AssembleText("NEG EQU -2").SymbolText().Trim() == "NEG EQU $FFFFFFFFFFFFFFFE", "negative symbol text");
+Golden(assembler.AssembleText("NEG EQU -2").SymbolText() + "DW NEG", "FEFF");
+Golden("DB $FFFFFFFFFFFFFFFF, 0b" + new string('1', 64), "FFFF");
 
 // ---- エラーになるソースと、その文に含まれる言葉 ----
 
@@ -211,7 +221,7 @@ foreach (var (src, message) in new (string, string)[]
     ("DB \"bad","Unterminated"),("DB '\\q'","escape"),("MV A,,1","Empty"),("MV A,()","Expression"),
     ("ORG $10000\nnear: NOP\nORG $20000\nCALL low\nORG $100\nlow: RET","segment"),("DB '\\xZZ'","hex"),("DB " + new string('(',300) + "1" + new string(')',300),"nested"),
     ("EQU 2","label"),("DB 1 << 64","Shift"),("DB 999999999999999999999999","Invalid number"),
-    ("DB $FFFFFFFFFFFFFFFF","Invalid number"),("DB 9223372036854775808","Invalid number"),("DB \"\\x 1\"","hex digits")
+    ("DB $10000000000000000","Invalid number"),("DB 9223372036854775808","Invalid number"),("DB \"\\x 1\"","hex digits")
 })
     Reject(src, message);
 
@@ -311,6 +321,32 @@ try {
         bool located = e.Message.Contains("outer.asm(2)") && e.Message.Contains("sjis.inc(301)");
         Check(located && e.Message.Contains("--encoding"), "decode error location: " + e.Message);
     }
+    // CR だけの改行でも、読めない行の番号は合う。
+    File.WriteAllBytes(sjis, [.. Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("; ascii comment line padding\r", 300))), 0x3B, 0x82, 0xA0, 0x0D]);
+    try {
+        assembler.AssembleFile(outer);
+        throw new Exception("Shift_JIS bytes accepted as UTF-8 (CR)");
+    } catch (AssemblyException e) {
+        Check(e.Message.Contains("sjis.inc(301)"), "decode error location with CR line ends: " + e.Message);
+    }
+
+    // 65 段の INCLUDE は、再帰でなく深さのエラー。64 段までは読める。
+    for (int i = 0; i < 65; i++)
+        File.WriteAllText(Path.Combine(temp, $"n{i}.inc"), i == 64 ? "DB 1\n" : $"INCLUDE \"n{i + 1}.inc\"\n");
+    Check(Convert.ToHexString(assembler.AssembleFile(Path.Combine(temp, "n1.inc")).Binary) == "01", "64 nested INCLUDE files");
+    try {
+        assembler.AssembleFile(Path.Combine(temp, "n0.inc"));
+        throw new Exception("65 nested INCLUDE files accepted");
+    } catch (AssemblyException e) {
+        Check(e.Message.Contains("nested deeper than 64") && !e.Message.Contains("Recursive"), "include depth: " + e.Message);
+    }
+
+    // .sym を INCLUDE すると、負の定数も元の値になる。
+    string sym = Path.Combine(temp, "neg.sym");
+    File.WriteAllText(sym, assembler.AssembleText("NEG EQU -2").SymbolText());
+    string symUser = Path.Combine(temp, "sym.asm");
+    File.WriteAllText(symUser, "INCLUDE \"neg.sym\"\nDW NEG\nDW NEG+3");
+    Check(Convert.ToHexString(assembler.AssembleFile(symUser).Binary) == "FEFF0100", "INCLUDE a .sym with a negative value");
 
     // 互いに INCLUDE するファイルは断る。
     File.WriteAllText(include, "INCLUDE \"日本語.asm\"");

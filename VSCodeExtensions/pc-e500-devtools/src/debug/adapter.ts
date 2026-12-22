@@ -995,8 +995,11 @@ export class E500DebugAdapter implements vscode.DebugAdapter {
       // 1 行目が頼まれた位置（offset 命令前）になるように、足りない分を前に埋める。
       const found = lines.filter(l => l.address < base).length;
       const missing = -offset - found;
+      // 埋める行は、見つかった最初の命令より前のアドレスにする。VS Code はアドレスの順に行を差し込むので、
+      // 見つかった命令の範囲に入ると、本物の命令の行を置き換えてしまう。
+      const first = lines[0]?.address ?? base;
       const pad = Array.from({ length: missing }, (_, i) => ({
-        address: Math.max(0, base - (missing - i) - found),
+        address: Math.max(0, first - (missing - i)),
         bytes: "",
         text: "??",
         target: null,

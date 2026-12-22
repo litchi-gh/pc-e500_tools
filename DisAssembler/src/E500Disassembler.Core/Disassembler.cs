@@ -147,14 +147,24 @@ public sealed class Disassembler
     /// <remarks>前のファイルは、手で書き足したことがあっても失わないように、<c>名前.bak</c> に写してから置き換える（前の .bak は上書きする）。</remarks>
     /// <param name="path">保存先のフルパス。フォルダがなければ作る。</param>
     /// <param name="source">ASM の文字列（BOM のない UTF-8 で書く）。</param>
+    /// <exception cref="IOException">書けない。読み取り専用のファイルなら、前の .bak も変えずに止める。</exception>
     public static void Save(string path, string source) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
             File.WriteAllText(temp, source, new UTF8Encoding(false));
-            if (File.Exists(path))
-                File.Copy(path, path + ".bak", true);
+            if (File.Exists(path)) {
+                if (File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
+                    throw new IOException("The file is read-only");
+                // 前の版の Copy は読み取り専用の印も .bak に写していた。印が残っていると上書きできないので外す。
+                string backup = path + ".bak";
+                if (File.Exists(backup))
+                    File.SetAttributes(backup, File.GetAttributes(backup) & ~FileAttributes.ReadOnly);
+                File.Copy(path, backup, true);
+            }
             File.Move(temp, path, true);
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            throw new IOException($"Cannot write {path}: {e.Message}", e);
         } finally {
             if (File.Exists(temp))
                 File.Delete(temp);

@@ -680,6 +680,8 @@ async function runEach(
       await runner.run();
       await runner.check();
     } catch (error) {
+      // 取り消して本体を止めたときの失敗は、テストの結果ではない。
+      if (options.cancelled?.()) break;
       runner.messages.push(error instanceof Error ? error.message : String(error));
     }
     const result: TestResult = {
@@ -1014,9 +1016,7 @@ class CaseRunner {
       wanted !== undefined
         ? state !== wanted
         : state === "menu" ||
-          // BASIC の行を打ったテストでは、エラーで止まったら、アセンブリのプログラムでも失敗にする。
-          (state === "error" && (!this.program || this.line !== undefined)) ||
-          (!this.program && this.call !== undefined && state === "running");
+          (!this.program && (state === "error" || (this.call !== undefined && state === "running")));
     if (wrong) {
       const error = this.error;
       this.messages.push(

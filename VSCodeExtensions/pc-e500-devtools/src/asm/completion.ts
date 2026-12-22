@@ -1,6 +1,7 @@
 // アセンブリのソースのある場所で、何を入力できるかを決める（候補の一覧に使う）。
 // 命令か疑似命令か、オペランドに書けるレジスタとシンボルか。
 import { DIRECTIVES } from "./assembler";
+import { stripComment } from "./expression";
 import { INSTRUCTIONS } from "./instructions";
 
 /** カーソルの場所に入力できるもの。 */
@@ -79,21 +80,11 @@ function registersOf(op: string, index: number, first: string): string[] {
  * @returns 中にあれば true。
  */
 function inTextOrComment(before: string): boolean {
-  let quote = ""; // 開いている引用符。"" なら文字列の外
-  for (let i = 0; i < before.length; i++) {
-    if (quote) {
-      if (before[i] === "\\") {
-        i++;
-      } else if (before[i] === quote) {
-        quote = "";
-      }
-    } else if (before[i] === '"' || before[i] === "'") {
-      quote = before[i];
-    } else if (before[i] === ";") {
-      return true;
-    }
+  try {
+    return stripComment(before) !== before; // コメントがあれば短くなる
+  } catch {
+    return true; // 文字列が閉じていない
   }
-  return quote !== "";
 }
 
 /**

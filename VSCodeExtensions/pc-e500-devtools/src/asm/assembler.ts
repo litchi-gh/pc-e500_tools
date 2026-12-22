@@ -523,12 +523,14 @@ class Assembly {
       );
       return;
     }
-    if (this.active.size >= MAX_INCLUDE_DEPTH || this.active.has(resolved)) {
-      this.addIssue(
-        "ASM060",
-        prefix + L(`INCLUDE が再帰しています: ${name}`, `Recursive INCLUDE: ${name}`),
-        statement.argsAt,
-      );
+    if (this.active.has(resolved) || this.active.size >= MAX_INCLUDE_DEPTH) {
+      const message = this.active.has(resolved)
+        ? L(`INCLUDE が再帰しています: ${name}`, `Recursive INCLUDE: ${name}`)
+        : L(
+            `INCLUDE の入れ子が ${MAX_INCLUDE_DEPTH} 段を超えています: ${name}`,
+            `INCLUDE nested deeper than ${MAX_INCLUDE_DEPTH}: ${name}`,
+          );
+      this.addIssue("ASM060", prefix + message, statement.argsAt);
       return;
     }
 
@@ -845,25 +847,34 @@ class Assembly {
   /**
    * 式が、最下位の 64 KB にあるラベルを使っているかどうか。
    * 10000h 未満の数は、ラベルでなければセグメントの中の位置とみなすので、見分けが要る。
-   * EQU で付けた別名は、その定義の式をたどって調べる。
+   * EQU で付けた別名は、その定義の式をたどって調べる。今のアドレスの $ を使う EQU は、値が最下位の 64 KB ならラベルと同じ。
+   * 長い EQU の鎖でもスタックがあふれないよう、再帰せずに調べる（e500asm と同じ）。
    * @param expression 式。
-   * @param seen たどった EQU の名前。循環を止める。
    * @returns 使っていれば true。
    */
-  private lowLabel(expression: string, seen = new Set<string>()): boolean {
-    const names = expression.match(/[A-Za-z_.][A-Za-z_0-9.]*/g) ?? [];
-    return names.some(name => {
-      const key = name.toUpperCase();
-      const equ = this.equs.get(key);
-      if (equ !== undefined) {
-        if (seen.has(key)) return false;
+  private lowLabel(expression: string): boolean {
+    const pending = [expression];
+    const seen = new Set<string>(); // たどった EQU。循環を止める
+    while (pending.length > 0) {
+      for (const name of pending.pop()!.match(/[A-Za-z_.][A-Za-z_0-9.]*/g) ?? []) {
+        const key = name.toUpperCase();
+        const equ = this.equs.get(key);
+        if (equ === undefined) {
+          const address = this.labelNames.has(key) ? this.previous.get(key) : undefined;
+          if (address !== undefined && address <= 0xffffn) return true;
+          continue;
+        }
+        if (seen.has(key)) continue;
         seen.add(key);
         const definition = equ.statement.args[0];
-        return definition !== undefined && this.lowLabel(definition, seen);
+        if (definition === undefined) continue;
+        // 後ろに 16 進の数字が続かない $ は、今のアドレス。
+        const value = this.previous.get(key);
+        if (/\$(?![0-9A-Fa-f])/.test(definition) && value !== undefined && value <= 0xffffn) return true;
+        pending.push(definition);
       }
-      const address = this.labelNames.has(key) ? this.previous.get(key) : undefined;
-      return address !== undefined && address <= 0xffffn;
-    });
+    }
+    return false;
   }
 
   // ---- 文 ----
@@ -997,7 +1008,9 @@ class Assembly {
     const { args } = statement;
     this.requireCount(statement, 1, 3);
     if (!this.options.host || !this.options.filePath) {
-      // INCLUDE と同じく、保存する前は警告だけにして、中身は空とみなす。
+      // INCLUDE と同じく、保存する前は警告だけにして、中身は空とみなす。ファイル名と式の書き誤りは、先に調べる。
+      parseString(args[0]);
+      for (const extra of args.slice(1)) this.eval(extra);
       if (this.strict) {
         this.addIssue(
           "ASM060",

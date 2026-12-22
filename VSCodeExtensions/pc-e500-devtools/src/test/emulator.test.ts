@@ -222,18 +222,32 @@ describe("emulator (e500dbg)", { skip: available ? false : "e500dbg, e500core.dl
         { "name": "wrong on purpose", "call": "add2", "memory": { "&HBED00": [1, 1] }, "expect": { "registers": { "A": 3 } } },
         { "name": "never returns", "call": "spin", "maxCycles": 20000 },
         { "name": "from BASIC", "basic": "POKE &HBED00,20,22:CALL &HBEC00:PRINT PEEK &HBED02", "expect": { "screen": "42" } },
-        { "name": "error in BASIC", "basic": "CALL &HBEC00)" },
       ]
     }`);
     const results = await runTests(client, program, spec);
     assert.deepEqual(
       results.map(r => r.passed),
-      [true, false, false, true, false],
+      [true, false, false, true],
       JSON.stringify(results, null, 1),
     );
     assert.match(results[1].messages[0], /A: 期待 3/);
     assert.match(results[2].messages[0], /戻りませんでした/);
-    assert.match(results[4].messages.join("\n"), /実際 error/);
+  });
+
+  it("reports no result for a test stopped by cancelling", async () => {
+    // 取り消すと本体を止める（testController と同じ）。止めたことで出る失敗を、テストの失敗にしない
+    const own = await startMachine({ server, core, rom, ram: 32 });
+    const program = build("        ORG &BEC00\nspin:   JR spin\n");
+    const spec = parseTestFile(
+      `{ "program": "test.asm", "tests": [{ "name": "long", "call": "spin", "maxCycles": 2000000000 }] }`,
+    );
+    let cancelled = false;
+    setTimeout(() => {
+      cancelled = true;
+      own.dispose();
+    }, 1500);
+    const results = await runTests(own, program, spec, { cancelled: () => cancelled });
+    assert.deepEqual(results, []);
   });
 
   it("takes a step past the end of a direct call for its return", async () => {

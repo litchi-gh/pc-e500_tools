@@ -462,6 +462,7 @@ finish:
 | `Output exceeds 20-bit address space` | 20 ビットアドレス空間を超えています（`ASM050`） | `ORG` を下げる |
 | `File not found: …` | ファイルが見つかりません（`ASM060`） | パス。Linux では大文字小文字も合わせる |
 | `Recursive INCLUDE: …` | INCLUDE が再帰しています（`ASM060`） | 自分を読み込んでいる |
+| `INCLUDE nested deeper than 64: …` | INCLUDE の入れ子が 64 段を超えています（`ASM060`） | INCLUDE の入れ子を浅くする |
 | `ASSERT failed` | ASSERT が成立しません（`ASM070`） | 条件を見直す |
 | `Assembly layout did not converge` | アドレス配置が収束しません（`ASM001`） | `EQU` と `ORG` の参照の循環 |
 

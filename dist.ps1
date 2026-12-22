@@ -65,8 +65,16 @@ foreach ($rid in $Runtime) {
     $made += $archive
 }
 
-# SHA-256 of the archives in dist, in the form sha256sum -c reads.
-$sums = Get-ChildItem -LiteralPath $dist -File | Where-Object { $_.Name -match '^pc-e500-cmdtools-(win|linux|osx)-[a-z0-9]+\.(zip|tar\.gz)$' } | Sort-Object Name | ForEach-Object {
+# SHA-256 of the archives in dist, and of the VSIX and npm package of this version (npm run package,
+# npm run package:npm), in the form sha256sum -c reads. install.sh checks the VSIX against this list.
+$extension = Join-Path $root 'VSCodeExtensions\pc-e500-devtools'
+$version = (Get-Content -Raw -LiteralPath (Join-Path $extension 'package.json') | ConvertFrom-Json).version
+$vsix = Join-Path $extension "pc-e500-devtools-$version.vsix"
+$tgz = Join-Path $extension "npm-dist\pc-e500-tools-$version.tgz"
+if (-not (Test-Path -LiteralPath $vsix)) { Write-Warning "No $vsix (npm run package): SHA256.txt has no line for it, and install.sh stops on a release without it." }
+$archives = Get-ChildItem -LiteralPath $dist -File | Where-Object { $_.Name -match '^pc-e500-cmdtools-(win|linux|osx)-[a-z0-9]+\.(zip|tar\.gz)$' }
+$packages = @($vsix, $tgz) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Item -LiteralPath $_ }
+$sums = @($archives) + @($packages) | Sort-Object Name | ForEach-Object {
     "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) *$($_.Name)"
 }
 [IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), (@($sums) -join "`n") + "`n")   # LF, for sha256sum -c

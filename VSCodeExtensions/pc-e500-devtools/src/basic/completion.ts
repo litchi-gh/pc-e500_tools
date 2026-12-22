@@ -20,21 +20,30 @@ const TARGET =
   /(?:^|[^A-Z0-9$#])(?:GOTO|GOSUB|THEN|ELSE|RESTORE|RESUME|RUN|ARUN|AUTOGOTO|LIST|LLIST)\s*(?:(?:\d+|\*[A-Z][A-Z0-9]*)\s*,\s*)*$/i;
 
 /**
+ * 文字列の外で注釈が始まる桁を探す。判定はリンターと同じ（THEN と ELSE の後ろの REM も注釈）。
+ * @param text 行か、行の一部。
+ * @returns 注釈の始まりの桁。なければ -1。
+ */
+function commentStart(text: string): number {
+  let quote = false;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '"') {
+      quote = !quote;
+    } else if (!quote && pcE500Dialect.isCommentStart(text, i)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
  * カーソルより前が、コードとして書かれているかどうかを調べる。
  * @param before 行の先頭からカーソルまで。
  * @returns コードなら before をそのまま、文字列や注釈の中なら undefined。
  */
 function codeBefore(before: string): string | undefined {
-  let quote = false;
-  for (let i = 0; i < before.length; i++) {
-    if (before[i] === '"') {
-      quote = !quote;
-    } else if (!quote && pcE500Dialect.isCommentStart(before, i)) {
-      // 注釈の始まりの判定は、リンターと同じものを使う（THEN と ELSE の後ろの REM も注釈）。
-      return undefined;
-    }
-  }
-  return quote ? undefined : before;
+  const quotes = before.split('"').length - 1;
+  return commentStart(before) >= 0 || quotes % 2 === 1 ? undefined : before;
 }
 
 /**
@@ -112,11 +121,11 @@ export function basicNames(source: string): BasicNames {
     const label = /^\s*\*([A-Z][A-Z0-9]*)/i.exec(body);
     if (label && !names.labels.has(label[1].toUpperCase())) names.labels.set(label[1].toUpperCase(), row);
 
-    // 変数を探す前に、変数でない文字（文字列、注釈、DATA の項目、ラベル）を取り除く。
-    let code = body
+    // 変数を探す前に、変数でない文字（注釈、文字列、DATA の項目、ラベル）を取り除く。
+    const comment = commentStart(body);
+    let code = (comment < 0 ? body : body.slice(0, comment))
       .replace(/"[^"]*"?/g, '""')
-      .replace(/'.*$/, "")
-      .replace(/(^|:)\s*(?:REM(?![A-Z0-9])|DATA\b).*$/i, "$1");
+      .replace(/(^|:)\s*DATA\b.*$/i, "$1");
     code = code.replace(/\*[A-Z][A-Z0-9]*/gi, (word, at: number) =>
       // 分岐先でも行の先頭でもない「*」は掛け算なので、残す。
       TARGET.test(code.slice(0, at)) || /^\s*$/.test(code.slice(0, at)) ? " " : word,

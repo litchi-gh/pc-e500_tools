@@ -180,6 +180,22 @@ try {
     File.WriteAllText(asm, "        ORG $B8000\n");
     Check(!Disassembler.MayReplace(asm), "hand-written source is kept");
     Check(Directory.GetFiles(temp).Length == 2, "no temporary files left");
+
+    // 読み取り専用の出力先には書かず、前の .bak も変えない。印を外せば次の保存は通る（.bak に印が残っていても）。
+    File.WriteAllText(asm + ".bak", "old backup\n");
+    File.SetAttributes(asm + ".bak", FileAttributes.ReadOnly);
+    File.SetAttributes(asm, FileAttributes.ReadOnly);
+    try {
+        Disassembler.Save(asm, plain.Source);
+        throw new Exception("read-only output was replaced");
+    } catch (IOException e) {
+        Check(e.Message.Contains(asm) && File.ReadAllText(asm + ".bak") == "old backup\n", "read-only output: " + e.Message);
+    }
+    File.SetAttributes(asm, FileAttributes.Normal);
+    Disassembler.Save(asm, plain.Source);
+    bool backupWritable = !File.GetAttributes(asm + ".bak").HasFlag(FileAttributes.ReadOnly);
+    Check(File.ReadAllText(asm) == plain.Source && backupWritable, "save after clearing read-only");
+    Check(Directory.GetFiles(temp).Length == 2, "no temporary files left after a failed save");
 } finally {
     Directory.Delete(temp, true);
 }

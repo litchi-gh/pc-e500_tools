@@ -400,6 +400,17 @@ describe("debug adapter (DAP)", { skip: available ? false : "e500dbg, e500core.d
     });
     assert.equal(far.body.instructions.length, 501);
     assert.equal(far.body.instructions[500].address, "0xBEC00");
+    // 2 バイト以上の命令が並ぶ ROM でも、埋めた行は見つかった命令より前のアドレスで、順に並ぶ
+    const rom = await request("disassemble", {
+      memoryReference: "0xF8000",
+      instructionOffset: -450,
+      instructionCount: 451,
+    });
+    const addresses = rom.body.instructions.map((i: { address: string }) => Number(i.address));
+    assert.ok(
+      addresses.every((a: number, i: number) => i === 0 || a > addresses[i - 1]),
+      addresses.join(","),
+    );
 
     // IOCS の呼び出しをまたいで進む（液晶に文字が出る）
     await request("next", { threadId: 1 });

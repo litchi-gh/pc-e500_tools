@@ -33,9 +33,9 @@ export const pcE500Dialect: Dialect = {
     }
     if (!/^REM/i.test(text.slice(index, index + 3))) return false;
     // 文の先頭の REM は、後ろに何が続いてもコメントになる（REM"…、REMARK）。
-    // 先頭とは、行の始め、: や THEN や ELSE の後ろ、行番号かラベルの後ろ。
+    // 先頭とは、行の始め、: や THEN や ELSE の後ろ、行番号かラベルの後ろ（行番号の付いた行でも）。
     const before = text.slice(0, index).trimEnd();
-    if (before === "" || /(?::|THEN|ELSE)$|^\d+$|^\*[A-Z][A-Z0-9]*$|^"[^"]*"$/i.test(before)) return true;
+    if (before === "" || /(?::|THEN|ELSE)$|^\d+$|^(?:\d+\s*)?(?:\*[A-Z][A-Z0-9]*|"[^"]*")$/i.test(before)) return true;
     // 文の途中では、前後が切れた 1 つの語のときだけ。
     return !/[A-Z0-9]$/i.test(text.slice(0, index)) && /^REM(?:\s|$)/i.test(text.slice(index));
   },

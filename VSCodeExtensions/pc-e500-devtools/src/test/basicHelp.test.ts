@@ -85,6 +85,7 @@ describe("BASIC completion and hover", () => {
     assert.equal(at("10 A=1:REM PR"), "none");
     assert.equal(at("10 IF A THEN REM PR"), "none");
     assert.equal(at("10 *L REM PR"), "none");
+    assert.equal(at("10 *L REMARK"), "none");
     assert.equal(at("10 ' PR"), "none");
     assert.equal(at("10 DATA PR"), "none");
     assert.equal(at("10 POKE &HBE"), "none");
@@ -104,6 +105,10 @@ describe("BASIC completion and hover", () => {
     const cr = basicNames("10 A=1\r20 *L:B=2\r30 GOTO *L");
     assert.deepEqual([...cr.lines.keys()], [10, 20, 30]);
     assert.deepEqual([...cr.labels], [["L", 1]]);
+
+    // 注釈の中の語は変数にしない（THEN の後ろ、ラベルの後ろの REM も注釈）
+    const remarks = basicNames("10 IF A THEN REM TODO FIX\n20 *L REM HELLO\n30 *M REMARK WORLD\n40 B=1:' C");
+    assert.deepEqual([...remarks.variables].sort(), ["A", "B"]);
   });
 
   it("finds the word under the mouse", () => {

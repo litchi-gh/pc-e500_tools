@@ -444,6 +444,21 @@ describe("SC62015 assembler", () => {
       lintAsm('INCBIN "x.bin"\nDB 1').map(i => [i.code, i.severity]),
       [["ASM060", "warning"]],
     );
+    // 保存する前でも、ファイル名と式の書き誤りはエラー
+    assert.equal(lintAsm("INCBIN a.bin")[0].severity, "error");
+    assert.ok(lintAsm('INCBIN "a.bin",nosuch').some(i => i.code === "ASM031"));
+    // 64 段より深い INCLUDE は、再帰とは言わない
+    const chain = new Map<string, string>(
+      Array.from({ length: 70 }, (_, i) => [path.resolve(`/deep/i${i}.inc`), `INCLUDE "i${i + 1}.inc"\n`]),
+    );
+    const deep = lintAsm('INCLUDE "i0.inc"', {
+      filePath: path.resolve("/deep/top.asm"),
+      host: { readText: p => chain.get(path.resolve(p)), readBinary: () => undefined },
+    });
+    assert.ok(
+      deep.some(i => /64/.test(i.message) && !/再帰|Recursive/.test(i.message)),
+      JSON.stringify(deep),
+    );
   });
 
   it("reports what is undefined in an EQU without calling it circular", () => {
@@ -485,6 +500,18 @@ describe("SC62015 assembler", () => {
         `${jump}: ${JSON.stringify(viaAlias)}`,
       );
     }
+    // 今のアドレスの $ で付けた名前も、最下位の 64 KB ならラベルと同じ。上の 64 KB の $ はそのまま
+    for (const jump of ["JP", "JR"]) {
+      const here = lintAsm(`ORG $1234\nentry EQU $\nRET\nORG $B0000\n${jump} entry`);
+      assert.ok(
+        here.some(i => i.severity === "error"),
+        `${jump}: ${JSON.stringify(here)}`,
+      );
+    }
+    golden("ORG $B0000\nhere EQU $\nJP here", "020000");
+    // 長い EQU の鎖でも、スタックがあふれない
+    const long = `ORG $B0000\ne0 EQU $10\n${Array.from({ length: 9999 }, (_, i) => `e${i + 1} EQU e${i}\n`).join("")}JR e9999`;
+    assert.doesNotThrow(() => lintAsm(long));
   });
 
   it("says that a define is not a number", () => {

@@ -207,11 +207,12 @@ internal sealed class Expression(string text, Func<string, long> symbol, long pc
         // Convert.ToInt64 は 0x の付いた文字列も受けるので、先に 16 進の数字だけかを調べる。
         if (radix == 16 && !digits.All(Uri.IsHexDigit))
             throw new AssemblyException($"Invalid number: {text[start..pos]}");
-        // 16 進と 2 進の Convert.ToInt64 は、64 桁目が立つと負の数になるので、符号なしで読んでから範囲を調べる。
+        // 16 進と 2 進は 64 ビットの 2 の補数として読む（.sym の負の定数 $FFFFFFFFFFFFFFFE を INCLUDE できるように）。
+        // 10 進は符号なしで読んでから範囲を調べる。64 ビットを超える数は、どちらも OverflowException になる。
         try {
             ulong value = Convert.ToUInt64(digits, radix);
-            if (value <= long.MaxValue)
-                return (long)value;
+            if (radix != 10 || value <= long.MaxValue)
+                return unchecked((long)value);
         } catch (Exception e) when (e is FormatException or OverflowException or ArgumentException) {
         }
         throw new AssemblyException($"Invalid number: {text[start..pos]}");

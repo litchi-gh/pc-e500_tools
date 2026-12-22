@@ -211,7 +211,8 @@ function includeFiles(
   const match = /^\s*(?:[A-Za-z_.][\w.]*\s*:)?\s*\.?(INCLUDE|INCBIN)\s+(["'])([^"']*)$/i.exec(before);
   if (!match || document.uri.scheme !== "file") return undefined;
   const typed = match[3];
-  const folder = typed.slice(0, typed.lastIndexOf("/") + 1); // もう打ってあるフォルダ（/ まで）
+  // もう打ってあるフォルダ（最後の / か \ まで）
+  const folder = typed.slice(0, Math.max(typed.lastIndexOf("/"), typed.lastIndexOf("\\")) + 1);
   const include = match[1].toUpperCase() === "INCLUDE";
   const range = new vscode.Range(
     position.line,
@@ -278,7 +279,7 @@ function firstComment(file: string): string {
   try {
     return fs
       .readFileSync(file, "utf8")
-      .split(/\r?\n/, 1)[0]
+      .split(/\r\n?|\n/, 1)[0]
       .replace(/^;\s*[\w.]+:\s*/, "");
   } catch {
     return "";

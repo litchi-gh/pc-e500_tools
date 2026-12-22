@@ -289,8 +289,11 @@ public sealed class Assembler
         void Read(string file) {
             file = Path.GetFullPath(file);
             inputFiles.Add(file);
-            if (active.Count >= MaxIncludeDepth || !active.Add(file))
+            if (active.Contains(file))
                 throw new AssemblyException($"Recursive INCLUDE: {file}");
+            if (active.Count >= MaxIncludeDepth)
+                throw new AssemblyException($"INCLUDE nested deeper than {MaxIncludeDepth}: {file}");
+            active.Add(file);
             try {
                 int number = 0;
                 foreach (string text in File.ReadLines(file, options.SourceEncoding)) {
@@ -299,7 +302,7 @@ public sealed class Assembler
                     var source = new SourceLine(file, ++number, text);
                     try {
                         Add(Parse(source), file);
-                    } catch (Exception e) when (e is AssemblyException or IOException or DecoderFallbackException) {
+                    } catch (Exception e) when (e is AssemblyException or IOException) {
                         throw At(source, e.Message);
                     }
                 }
@@ -311,7 +314,12 @@ public sealed class Assembler
                 } catch (DecoderFallbackException whole) {
                     e = whole;
                 }
-                int line = 1 + bytes.AsSpan(0, Math.Clamp(e.Index, 0, bytes.Length)).Count((byte)'\n');
+                // ReadLines と同じく、LF、CR LF、CR だけの 3 つを行の終わりとして数える。
+                int line = 1;
+                for (int i = 0; i < Math.Clamp(e.Index, 0, bytes.Length); i++) {
+                    if (bytes[i] == '\n' || bytes[i] == '\r' && (i + 1 == bytes.Length || bytes[i + 1] != '\n'))
+                        line++;
+                }
                 throw At(new SourceLine(file, line, ""),
                     $"Cannot read the source as {options.SourceEncoding.WebName} ({e.Message}); set the encoding with --encoding");
             } finally {
@@ -630,7 +638,7 @@ public sealed class Assembler
                 case "INCLUDE":
                     throw new AssemblyException("INCLUDE requires AssembleFile");
                 default:
-                    data = new InstructionEncoder(Eval, pc, strict, x => LowLabel(x)).Encode(s.Op, s.Args);
+                    data = new InstructionEncoder(Eval, pc, strict, LowLabel).Encode(s.Op, s.Args);
                     if (strict && (pc & 0xffff) + data.Length > SegmentSize)
                         throw new AssemblyException("Instruction crosses a 64 KiB segment boundary");
                     break;
@@ -748,14 +756,30 @@ public sealed class Assembler
         /// <summary>式が、いちばん下の 64 KB（00000h〜0FFFFh）にあるラベルを使うか。</summary>
         /// <remarks>分岐の行き先が 10000h 未満の数なら、今の 64 KB の中のアドレスとみなす。ラベルの値ならそのままのアドレスなので、区別が要る。</remarks>
         /// <param name="expression">式。</param>
-        /// <param name="visited">見た定数の名前（定数の定義の中も見るので、循環で止まらないように使う）。</param>
-        /// <returns>使っていれば true。定数（<c>EQU</c>）は定義の式の中まで見る。</returns>
-        private bool LowLabel(string expression, HashSet<string>? visited = null) =>
-            Regex.Matches(expression, @"[A-Za-z_\.][A-Za-z_0-9\.]*").Any(x =>
-                labels.Contains(x.Value) && previous.TryGetValue(x.Value, out long address) && address <= 0xffff
-                || equs.TryGetValue(x.Value, out var equ) && equ.Statement.Args.Length == 1
-                    && (visited ??= new(StringComparer.OrdinalIgnoreCase)).Add(x.Value)
-                    && LowLabel(equ.Statement.Args[0], visited));
+        /// <returns>
+        /// 使っていれば true。定数（<c>EQU</c>）は定義の式の中まで見る。定義に今のアドレスの <c>$</c> を使い、
+        /// 値が 0FFFFh 以下の定数も、その位置のラベルと同じに扱う。
+        /// </returns>
+        private bool LowLabel(string expression) {
+            // 定数の長いつながりで呼び出しのスタックがあふれないように、再帰を使わず、見る式を積んで進める。
+            var waiting = new Stack<string>([expression]);
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (waiting.TryPop(out string? text)) {
+                foreach (Match x in Regex.Matches(text, @"[A-Za-z_\.][A-Za-z_0-9\.]*")) {
+                    if (labels.Contains(x.Value) && previous.TryGetValue(x.Value, out long address) && address <= 0xffff)
+                        return true;
+                    if (!equs.TryGetValue(x.Value, out var equ) || equ.Statement.Args.Length != 1 || !visited.Add(x.Value))
+                        continue;
+                    // 16 進の数字が続かない $ は今のアドレス（Expression と同じ見分け方）。
+                    string definition = equ.Statement.Args[0];
+                    if (Regex.IsMatch(definition, @"\$(?![0-9A-Fa-f])")
+                        && previous.TryGetValue(x.Value, out long value) && value <= 0xffff)
+                        return true;
+                    waiting.Push(definition);
+                }
+            }
+            return false;
+        }
 
         /// <summary>厳密なパスで、名前の値を求める。定数は定義から計算し直し、ラベルは収束した値を使う。</summary>
         /// <param name="name">名前。</param>

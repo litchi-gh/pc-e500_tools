@@ -143,11 +143,10 @@ export function installSkill(project: string, extension: string, force: boolean)
   const from = skillFolder(extension);
   const written: string[] = [];
   const kept: string[] = [];
+  // 名前の文字列で受け取る。Node 18.17 では withFileTypes と recursive を一緒に使うと、一覧が途中で切れる。
   const names = fs
-    .readdirSync(from, { recursive: true, withFileTypes: true })
-    .filter(e => e.isFile())
-    // parentPath は Node 18.20 と 20.12 から。それより前は path（Node 24 でなくなった）。
-    .map(e => path.relative(from, path.join(e.parentPath ?? e.path, e.name)));
+    .readdirSync(from, { recursive: true, encoding: "utf8" })
+    .filter(name => fs.statSync(path.join(from, name)).isFile());
   for (const place of PLACES) {
     for (const name of names) {
       const to = path.join(project, place, name);

@@ -249,6 +249,8 @@ main() {
   case $(uname -s) in Linux) SYSTEM=linux ;; Darwin) SYSTEM=darwin ;; *) die "Linux と macOS 用です。" "This is for Linux and macOS." ;; esac
   case $(uname -m) in x86_64|amd64) ARCH=x64 ;; arm64|aarch64) ARCH=arm64 ;; *) die "対応していない CPU です: $(uname -m)" "This CPU is not supported: $(uname -m)" ;; esac
   if [ -n "$ROM" ] && [ -z "$WITH_EMULATOR" ]; then die "--rom と --no-emulator は一緒に使えません。" "--rom and --no-emulator cannot be used together."; fi
+  # sha256 は $(…) の中で使うので、そこで止まれない。どちらもなければ、ここで止める。
+  command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1 || die "sha256sum か shasum が要ります。" "sha256sum or shasum is needed."
   [ "$(id -u)" != 0 ] || [ -n "${E500_AS_ROOT:-}" ] || die "sudo を付けずに実行してください（自分のフォルダに入れます）。" "Run this without sudo: it installs into your own folder."
 
   # 入れる先を絶対パスにし、作業用の一時フォルダを作る（終わるときに消す）。
