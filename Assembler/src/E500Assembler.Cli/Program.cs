@@ -85,7 +85,7 @@ static bool ReadArguments(string[] args, CommandLine options) {
                 Help();
                 return false;
             case "--version":
-                Console.WriteLine("e500asm 0.4.0 (SC62015)");
+                Console.WriteLine("e500asm 0.4.1 (SC62015)");
                 return false;
             case "-o":
             case "--output":
@@ -185,7 +185,7 @@ static void WriteAll(List<(string Path, byte[] Data)> outputs) {
 
 /// <summary>使い方を標準出力に出す。改行は、ソースの改行によらず、動いている OS のものにする。</summary>
 static void Help() => Console.WriteLine("""
-e500asm 0.4.0 - SHARP PC-E500 series / SC62015 cross assembler
+e500asm 0.4.1 - SHARP PC-E500 series / SC62015 cross assembler
 Usage: e500asm source.asm [options]
   -o, --output PATH     Output path (default: source.bin / source.hex / source.BIN)
   -f, --format FORMAT   bin (raw binary, default), hex (Intel HEX) or ce140f (the file LOAD M reads)

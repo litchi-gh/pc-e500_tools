@@ -66,7 +66,7 @@ static bool ReadArguments(string[] args, CommandLine options) {
                 Help();
                 return false;
             case "--version":
-                Console.WriteLine("e500dasm 0.3.0 (SC62015)");
+                Console.WriteLine("e500dasm 0.3.1 (SC62015)");
                 return false;
             case "-o":
             case "--output":
@@ -121,7 +121,7 @@ static int Number(string text) {
 
 /// <summary>使い方を標準出力に出す。改行は、ソースの改行によらず、動いている OS のものにする。</summary>
 static void Help() => Console.WriteLine("""
-e500dasm 0.3.0 - SHARP PC-E500 series / SC62015 disassembler
+e500dasm 0.3.1 - SHARP PC-E500 series / SC62015 disassembler
 Usage: e500dasm input-file --format raw|ce140f [options]
   -f, --format raw|ce140f   RAW or CE-140F SAVE M with 16-byte header (required)
   --org ADDRESS             RAW load/start address (required for RAW)
