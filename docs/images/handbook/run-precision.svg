@@ -12,7 +12,7 @@
     .j { font-size: 10px; fill: #B7791F; font-weight: 700; }
     .m { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 13px; }
     .ms { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 11px; }
-    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #24351D; }
+    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #304A3C; }
   </style>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7B8794"/></marker></defs>
   <rect x="0.5" y="0.5" width="979" height="399" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
@@ -30,19 +30,19 @@
   <text x="130" y="231" class="m" xml:space="preserve">3.99999999999</text>
   <line x1="230" y1="244" x2="230" y2="272" stroke="#7B8794" stroke-width="1.4" marker-end="url(#a)"/>
   <text x="246" y="264" class="s">10 桁に丸める</text>
-  <rect x="120" y="278" width="220" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="120" y="278" width="220" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="330" y="298" class="lcd" xml:space="preserve" text-anchor="end">4</text>
   <text x="40" y="340" class="s">誤差は表示に現れない</text>
   <rect x="500" y="80" width="456" height="290" rx="6" fill="#FFF5DF" stroke="#B7791F" stroke-width="1.2"/>
   <text x="728" y="106" class="b" text-anchor="middle">2 回に分ける</text>
   <text x="516" y="140" class="m" xml:space="preserve">4/3 ⏎   *3 ⏎</text>
-  <rect x="596" y="160" width="220" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="596" y="160" width="220" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="806" y="180" class="lcd" xml:space="preserve" text-anchor="end">1.333333333</text>
   <text x="826" y="180" class="s">表示は 10 桁</text>
   <text x="516" y="230" class="m" xml:space="preserve">× 3 =</text>
   <text x="596" y="230" class="s">（表示された 1.333333333 を使う）</text>
   <line x1="706" y1="240" x2="706" y2="272" stroke="#7B8794" stroke-width="1.4" marker-end="url(#a)"/>
-  <rect x="596" y="278" width="220" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="596" y="278" width="220" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="806" y="298" class="lcd" xml:space="preserve" text-anchor="end">3.999999999</text>
   <text x="516" y="340" class="s">表示された桁から計算するので、誤差が見える</text>
   <text x="516" y="360" class="s">誤差を避けるには、分けずに 1 行の式で計算する</text>

@@ -20,7 +20,7 @@
   "launch.mode.direct": "Jump there with a return address pushed (the registers are shown when it returns)",
   "launch.return": "With direct: whether the routine returns with RETF (far) or RET (near).",
   "launch.registers": "With direct: registers set before the call (e.g. {\"A\": 3, \"X\": \"&HBED00\"}).",
-  "launch.memory": "Memory written before starting (address → an array of bytes or a string).",
+  "launch.memory": "Memory written before starting (address → an array of bytes or a string). (name) is the internal RAM, 00h-EEh.",
   "launch.stopOnEntry": "Stop at the entry (the first line for BASIC). By default it runs on to a breakpoint.",
   "launch.stopOnReturn": "Stop when a direct routine returns.",
   "launch.rom": "ROM file (by default the setting pcE500.romPath).",

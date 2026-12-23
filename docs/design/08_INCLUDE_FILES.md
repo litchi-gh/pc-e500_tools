@@ -18,7 +18,7 @@
 - 公開エントリ（`FFFE8h`）と、全機種で同じハードウェアのアドレスだけを使います。ROM の中のアドレスは使いません。
 - `e500asm` だけでもアセンブルできます。
 
-処理のファイル（`game` `pad` `random` `screen` `sprite` `text`）の名前が、この接頭辞の決まりに従います。名前だけのファイル（`iocs` `hardware` `keycode`）は、資料の呼び名（`SCRN_PUTS`、`KOL`、`KEY_ENTER` など）に合わせます。`iocs.inc` の `BL` `BH` などは、IOCS の引数の名前としてそのまま使えるようにしてあります。
+処理のファイル（`game` `gray` `pad` `random` `screen` `sprite` `text`）の名前が、この接頭辞の決まりに従います。名前だけのファイル（`iocs` `hardware` `keycode`）は、資料の呼び名（`SCRN_PUTS`、`KOL`、`KEY_ENTER` など）に合わせます。`iocs.inc` の `BL` `BH` などは、IOCS の引数の名前としてそのまま使えるようにしてあります。
 
 | ファイル | 種類 | 機械語の大きさ | 必要なもの |
 |---|---|---|---|
@@ -26,11 +26,13 @@
 | `hardware.inc` | 名前 | 0 | − |
 | `keycode.inc` | 名前 | 0 | − |
 | `game.inc` | 処理 | 336（うち退避用 192） | `hardware.inc` |
-| `screen.inc` | 処理 | 2247（うち仮想画面 2 枚で 1920） | `hardware.inc` |
+| `screen.inc` | 処理 | 2247（うち仮想画面 2 枚で 1920）＋ `screen_part.inc` | `hardware.inc` |
+| `screen_part.inc` | 処理 | 379 | `hardware.inc`、仮想画面 `screen`（`screen.inc` が INCLUDE する） |
 | `sprite.inc` | 処理 | 430 | `screen.inc` |
 | `pad.inc` | 処理 | 137 | `hardware.inc` |
 | `text.inc` | 処理 | 183 | `screen.inc`、`hardware.inc` |
 | `random.inc` | 処理 | 40（種の 2 バイトを含む） | − |
+| `gray.inc` | 処理 | 3847（うち画面 3 枚で 2880） | `hardware.inc` |
 
 名前のファイルは `EQU` だけなので、読み込んでもプログラムは大きくなりません。
 
@@ -63,11 +65,13 @@ flowchart LR
 | 00h〜1Fh | 利用者 |
 | 20h〜22h | `pad.inc`（`pad_now` `pad_new` `pad_old`） |
 | 24h〜39h | `sprite.inc` |
+| 3Ah〜3Bh | `screen_part.inc`（左端と幅） |
 | 3Ch | `screen.inc` の回数 |
 | 3Fh | `game.inc` の時間 |
 | 40h〜47h | `box_hit` の四角 |
 | 48h〜4Fh | `text.inc` |
-| 60h〜BFh | `screen.inc` と `text.inc` のバッファ |
+| 50h〜5Fh | `gray.inc` |
+| 60h〜BFh | `screen.inc` と `text.inc` のバッファ（`screen_part.inc` の作業用も 60h〜69h） |
 | D4h〜DFh | IOCS の引数（ROM） |
 
 `game_start` は 00h〜BFh を外部メモリに退避し、`game_end` が戻します。C0h〜EBh の ROM の作業域には触りません（IOCS を呼ぶ `game_end` だけが、引数の D6h、D7h に書きます）。
@@ -116,6 +120,8 @@ flowchart LR
 
 - `screen_restore` と `screen_load` は内部 RAM のバッファを通して `MVL` で移します（外部メモリどうしの `MVL` がないため）。
 - `screen_show` はコントローラごとに BUSY を待ってページと桁を設定し、続けて 1 バイトずつ書きます。右半分は逆順に送ります。
+- `screen_part`（`screen_part.inc`）は、4 つの区画（x 0〜63、64〜119、120〜175、176〜239）と送る範囲の重なりを求めて、区画ごとの「バイト数、桁の命令、行の中の位置」の表（12 バイト）を作り、行ごとに重なった所だけを同じ形で送ります。右半分の区画は、桁を右端（175 − 右端の x、239 − 右端の x）から始めます。LCD には CPU が遅くしない `0A000h` 台のアドレスで書きます。x と幅が前の呼び出しと同じなら表を作り直さないので、1 行ずつ呼んでも遅くなりません。表は外部メモリにあり、間に `screen.inc` や `text.inc` を呼んでも壊れません。
+- `screen_part.inc` を別のファイルにしたのは、仮想画面を自分で持つプログラム（`screen_back` の 960 バイトを取れないもの）でも使えるようにするためです。`screen.inc` は最後でこのファイルを INCLUDE します。データを書くループは `MV A,[X++]`、`MV [Y],A`、`DEC IL`、`JRNZ` の 14 サイクルと、逆順の 15 サイクルです。実機の LCD が取りこぼさない 14 サイクル以上にしてあり、展開しません（[解析 30 章](../analysis/30_SPEED.md)）。
 
 仮想画面の 1 バイトは、`screen + 行×240 + x` の縦 8 ドット（ビット 0 が上）です。
 
@@ -144,12 +150,31 @@ flowchart LR
 |---|---|---|
 | `screen_show` | 16756 | 約 22 ミリ秒 |
 | `screen_restore` | 4176 | 約 5 ミリ秒 |
+| `screen_part`（1 画面すべて） | 17362 | 約 23 ミリ秒 |
 | `sprite_draw`（9 × 16、マスクあり） | 4653 | 約 6 ミリ秒 |
 | `sprite_draw`（9 × 16、マスクなし） | 3505 | 約 5 ミリ秒 |
 
 テンプレートのゲームは `game_wait` に 3 を渡します。`screen_restore` + 9 × 16 のキャラクタ 2 つ + `screen_show` は約 30000 サイクルで、残りが動きの計算と文字です。
 
-数字は `$env:E500_TIMES = '1'` を付けて `iocs.test` を動かすと出ます。テストの上限は、`screen_show` が 1/35 秒、`screen_restore` が 1/100 秒、`sprite_draw` が 1/150 秒です。
+数字は `$env:E500_TIMES = '1'` を付けて `iocs.test` を動かすと出ます。テストの上限は、`screen_show` と `screen_part`（1 画面）が 1/35 秒、`screen_restore` が 1/100 秒、`sprite_draw` が 1/150 秒です。
+
+### 4 階調（gray.inc）
+
+`gray.inc` は、`screen` と同じ並びの画面を 3 枚（`gray_frames`、2880 バイト）持ち、`gray_show` のたびに 1 枚ずつ送ります。濃さ v（0〜3）の点は、k 枚目（k = 0〜2）の画面で (k − (x + y) mod 3) mod 3 < v のときに点きます。
+
+描く処理は、縦 8 ドットのバイト単位です（`gray_put`）。濃さを 2 つの面（ビット 1 = hi、ビット 0 = lo）で受け取り、「濃さ 1 以上」（hi OR lo）、「2 以上」（hi）、「3」（hi AND lo）の 3 つのビット列を作ります。位相 c = (x + 8 × 行) mod 3 と k で決まる 3 つのマスクと AND を取り、OR して、描くビットの所だけを置き換えます。マスクは `gray_slots` の 27 バイトの表です。x mod 3 は、上位 4 ビットと下位 4 ビットの和を `gray_mod3` の表で引きます（16 ≡ 1 mod 3）。キャラクタと `gray_load` は、行の左端で場所と位相を求め、あとは 1 桁ずつ進めます。
+
+`gray_show` は、行ごとに左半分（ページ = 行）と右半分（ページ = 行 + 4）を送ります。中央のコントローラ（x 64〜119、175〜120）と両端のコントローラ（x 0〜55、239〜184）に 1 バイトずつ交互に書き、残りの両端 8 バイトを続けます。同じコントローラへの間は 24、26、17 サイクルで、LCD の取りこぼす間隔（14 サイクル未満）より長くしています。1 つずつ送る `screen_show` より速くなります。
+
+| 処理 | サイクル（エミュレータ） | 時間 |
+|---|---|---|
+| `gray_show` | 約 14000 | 約 18 ミリ秒 |
+| `gray_show_rows`（1 行） | 約 3560 | 約 5 ミリ秒 |
+| `gray_pset` | 約 550 | 約 0.7 ミリ秒 |
+| `gray_sprite`（16 × 16） | 約 15660 | 約 20 ミリ秒 |
+| `gray_load` | 約 524000 | 約 0.7 秒 |
+
+PC-E650 の実機では、同じ形の送り方（3 枚、位相をずらす、2 つのコントローラに交互）で、1 枚ごとに 1〜2 ミリ秒あけたときに、ちらつきがいちばん少なくなりました。
 
 ## 8.5 キャラクタ
 
@@ -206,7 +231,9 @@ flowchart LR
 | SPACE | KO2（04h） | 6 | `PAD_A` 10h |
 | 下 | KO2 | 7 | `PAD_DOWN` 08h |
 | Z | KO0（01h） | 5 | `PAD_C` 40h |
-| ON/BRK | KO11（KOH = 08h） | 1 | `PAD_BREAK` 80h |
+| ON/BRK | 行列の外（SSR のビット 3、`ONK`） | − | `PAD_BREAK` 80h |
+
+ON/BRK はキーの行列ではなく CPU の ON ピンにつながっているので、`TEST (SSR),ONK` で読みます。エミュレータは ON/BRK を KO11 の KI1 にも出しますが、実機（PC-E650）では出ず、行列で読んでいたころの `pad_read` では ON/BRK で戻れませんでした（実験）。`game_end` が ON/BRK が離されるのを待つのも `SSR` で見ます。
 
 KO を立てた後の `NOP` は、KI の値が落ち着くのを待つためです。読み終わったら KOL と、KOH の下位 4 ビットを 0 に戻します。KOH の上位 4 ビットは RS-232C の線なので変えません。
 
@@ -246,6 +273,7 @@ KO を立てた後の `NOP` は、KI の値が落ち着くのを待つためで�
 |---|---|
 | すべてを一緒にアセンブル | 名前の重複、依存の順番 |
 | `screen_load` `screen_show` `screen_restore` | 240 × 32 の全ドット |
+| `screen_part` | 区画の境目にかかる範囲、行のビット、送らない所が変わらないこと、1 バイトの間隔が 14 サイクル以上 |
 | `sprite_draw` | x: −300〜300 の端、y: −18〜34 の全部、コマ 0 と 1、マスクの有無 |
 | `box_hit` | 隣り合う、重なる、離れるの境界 |
 | `text_draw` `number_draw` | ROM の字形と同じ、桁ぞろえ |

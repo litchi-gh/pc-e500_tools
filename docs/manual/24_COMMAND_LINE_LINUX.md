@@ -110,7 +110,7 @@ e500 --version
 | コマンド | 何をするか | 正しいとき |
 |---|---|---|
 | `which e500` | `e500` と打ったときに動くファイルを表示する | `/home/名前/.local/bin/e500` |
-| `e500 --version` | バージョンを表示する | `0.1.0` など |
+| `e500 --version` | バージョンを表示する | `0.4.1` など |
 
 `which` で何も出ないときは、`~/.local/bin` が PATH（コマンドを探すフォルダの一覧）に入っていません。Ubuntu ではこのフォルダを作った後でログインし直すと入ります。ログインし直しても出なければ、次の 2 行を打ちます。
 
@@ -441,7 +441,7 @@ Claude Code と Codex は、どのフォルダでも、このスキルを使い�
 
 ### 1 つのフォルダに置く
 
-AI に渡すスキルを自分のフォルダに置きます。VS Code では、エクスプローラーでフォルダを右クリックして「AI 用のスキルを置く」を選んでも同じです。
+AI に渡すスキルを自分のフォルダに置きます。VS Code では、エクスプローラーでフォルダを右クリックして「PC-E500」→「AI 用のスキルを置く」を選んでも同じです。
 
 ```sh
 cd ~/mygame
@@ -472,7 +472,7 @@ e500 skill
 
 ## 24.8 Node.js なしで使う
 
-アセンブルと逆アセンブルだけなら、`e500asm` と `e500dasm` で足ります。Node.js も .NET のランタイムも要りません。作り方は[インストール（Linux）の 2.5](02_INSTALL_LINUX.md#25-e500asme500dasm-を作る)にあります。
+アセンブルと逆アセンブルだけなら、`e500asm` と `e500dasm` で足ります。Node.js も .NET のランタイムも要りません。入れ方は[インストール（Linux）の 2.5](02_INSTALL_LINUX.md#25-アセンブラを単体で入れる必要な人だけ)にあります。
 
 ```sh
 e500asm mygame.asm -o mygame_raw.bin
@@ -481,7 +481,7 @@ e500dasm mygame_raw.bin -f raw --org BE000 -o raw_dis.asm
 
 | コマンド | 何をするか |
 |---|---|
-| 1 行目 | ソースを機械語にする。`iocs.inc` などを使うソースでは、`-I フォルダ` で INCLUDE ファイルのフォルダ（リポジトリの `VSCodeExtensions/pc-e500-devtools/inc`）を教える |
+| 1 行目 | ソースを機械語にする。`iocs.inc` などを使うソースでは、`-I フォルダ` で INCLUDE ファイルのフォルダ（`install.sh` で入れたなら `~/pockecom/devtools/extension/inc`、リポジトリなら `VSCodeExtensions/pc-e500-devtools/inc`）を教える |
 | 2 行目 | 機械語を ASM に戻す。`-f raw` は「ヘッダーのない機械語」という意味 |
 
 Windows の PC で Linux 用の実行ファイルを作ることもできます（[ビルド](../design/09_BUILD_TEST_RELEASE.md#92-ビルド)）。Windows からコピーしたファイルには「実行してよい」という印がないので、次を打ちます。

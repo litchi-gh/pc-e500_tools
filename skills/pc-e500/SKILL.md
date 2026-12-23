@@ -91,7 +91,7 @@ e500 run prog.bas --type "21\n" --rom 8.5
 
 0. 新しいプログラムなら、BASIC か機械語かを聞く（上の節）。
 1. `e500 check`。だめなら、足りないものを利用者に伝える（`e500 lint` と `e500 bin` はエミュレータなしで使える）。
-2. 近いテンプレートかサンプルから始める。
+2. 近いテンプレート（`e500 new`）から始める。
 3. 使う命令と IOCS を `e500 help` で確かめて書く。
 4. `e500 lint` → `e500 run` → 期待どおりか、画面とメモリで確かめる。
 5. ルーチンごとに `*.e500test.json` を書き（テンプレートになければ作る）、`e500 test` を通す。直した間違いはテストに足す。
@@ -113,6 +113,7 @@ e500 run game.asm --seconds 1 --keys SPACE,wait:2,RIGHT --png screens/play.png
 - 残す前に自分で見る。直したら撮り直し、古い画面を残さない。利用者が置いた同じ名前の画像は上書きせず、名前を変える。
 - 最後の報告に、**PNG のパスと何の画面か**、開くコマンドを書く。Windows は `start screens\title.png`（PowerShell は `start screens/title.png`）、macOS は `open screens/title.png`、Linux は `xdg-open screens/title.png`、WSL は `explorer.exe screens`。VS Code ならファイルを選ぶだけで見られる。開くコマンドは、頼まれなければ自分では実行しない。
 - 文字だけの画面は、`e500 run` が出した画面の文字を報告に貼ってもよい。
+- **プレイ動画（MP4）を頼まれたら**、[references/video.md](references/video.md) の手順で撮る。液晶はエミュレータのリアル表示と同じ形で、音も入る。ひな形の JS をコピーして書き換える。頼まれなければ撮らない。
 
 ## 間違えやすいこと（アセンブリ）
 
@@ -163,6 +164,7 @@ INCLUDE ファイルの名前（`sprite_draw`、`random_seed`、`PAD_LEFT` な�
 | [references/basic.md](references/basic.md) | BASIC |
 | [references/manual.md](references/manual.md) | 使う人への説明書（TXT）: 機械語エリアの確保、読み込み、操作 |
 | [references/testing.md](references/testing.md) | `*.e500test.json`（機械語と BASIC） |
+| [references/video.md](references/video.md) | プレイ動画（MP4）を撮る: 液晶のリアル表示、音、自動で操作する bot |
 
 命令、IOCS、疑似命令、BASIC の命令、INCLUDE の名前は `e500 help 言葉` が早い。
 
@@ -187,9 +189,10 @@ INCLUDE ファイルの名前（`sprite_draw`、`random_seed`、`PAD_LEFT` な�
 | アセンブラの文法、疑似命令、エラー | `docs/manual/04_ASSEMBLER_REFERENCE.md` |
 | IOCS と FCS の番号、引数、エラー | `docs/analysis/11_IOCS.md` |
 | 実機で動かす、エリアの確保、落とし穴 | `docs/analysis/12_MACHINE_CODE.md` |
-| 短いルーチン（掛け算、割り算、10 進表示など） | `docs/manual/20_RECIPES.md`、`Samples/Assembler/Recipes` |
+| 短いルーチン（掛け算、割り算、10 進表示など） | `docs/manual/20_RECIPES.md` |
 | INCLUDE ファイル、ゲームの作り方 | `docs/manual/06_INCLUDE_FILES.md`、`docs/manual/07_GAME.md` |
-| 入門（例題 12 本） | `docs/manual/03_ASSEMBLER_TUTORIAL.md`、`Samples/Assembler/Tutorial` |
+| 速くする（LCD への速い転送、送る量、内部 RAM、コマの時間、止めずに鳴らす音） | `docs/analysis/30_SPEED.md` |
+| 入門（例題 12 本） | `docs/manual/03_ASSEMBLER_TUTORIAL.md` |
 | ROM の中身の場所 | `docs/analysis/21_ROM_MAP.md` |
 | **BASIC** | |
 | 命令と関数の書式、例 | `docs/analysis/14_BASIC_REFERENCE.md`（`### 命令名` で検索） |
@@ -204,6 +207,5 @@ INCLUDE ファイルの名前（`sprite_draw`、`random_seed`、`PAD_LEFT` な�
 | ファイルの形式（`.lcd`、`.spr`、BIN） | `docs/manual/19_FILE_FORMATS.md` |
 | 実機へ送る | `docs/manual/14_TRANSFER.md` |
 | うまくいかないとき | `docs/manual/18_TROUBLESHOOTING.md` |
-| 動く見本 | `Samples/Assembler`（StarCatch、Meteor、NineBox はゲーム。テスト付き）、`Samples/BASIC` |
 
 文書にも無いことは、**推測せず、エミュレータで小さなプログラムを動かして確かめる**（`e500 run`、`PEEK`、`--memory`）。それでも分からなければ、利用者にそう伝える。

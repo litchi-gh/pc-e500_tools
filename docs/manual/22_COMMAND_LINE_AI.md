@@ -2,6 +2,8 @@
 
 この章は VS Code 拡張の機能をコマンドで使う `e500` と、Claude Code や Codex などの AI アシスタントに PC-E500 のプログラムを書かせる方法の説明です。`e500` は普通のコマンドなので、人がターミナルで打っても、バッチから呼んでも、AI が呼んでも、同じように動きます。VS Code を開いている必要はありません。
 
+`e500asm`、`e500dasm` を単体で使うときのオプションは [4 章](04_ASSEMBLER_REFERENCE.md#41-コマンドライン)、[15 章](15_DISASSEMBLER.md#154-コマンドで使う)、OS ごとのコマンドの打ち方は [23 章](23_COMMAND_LINE_WINDOWS.md)〜[25 章](25_COMMAND_LINE_MACOS.md)にあります。
+
 [目次へ戻る](README.md)
 
 この章にはどの OS でも同じこと（それぞれのコマンドが何をするか、オプションの意味）だけを書きます。準備の手順、打ち方、実行例は OS ごとの章に分けました。
@@ -15,6 +17,29 @@
 初めてのときは先に自分の OS の章を読み、オプションを調べたくなったらこの章に戻ってください。
 
 ## 22.1 コマンドの一覧
+
+`e500 --help` の出力です（2026-12-05 に Windows 11 で打ったもの。実験）。
+
+```text
+e500: PC-E500 シリーズのプログラムを、書く、確かめる、動かす
+
+  e500 asm FILE.asm [-o FILE] [-f bin|hex|ce140f] [-l LISTING] [-s SYMBOLS] [--org ADDRESS] [--fill N] [-I FOLDER] [-D NAME=VALUE]
+  e500 dis FILE [-f raw|ce140f] [--org ADDRESS] [-o FILE.asm] [--force] [--no-labels] [--no-addresses] [--no-bytes]
+  e500 lint FILE|FOLDER...
+  e500 test FILE|FOLDER... [--only NAME]
+  e500 run FILE.asm|FILE.bas [--seconds N] [--keys A,B,wait:1] [--type TEXT|--type-file FILE] [--basic LINE|--basic-file FILE] [--png FILE] [--memory ADDRESS:LENGTH|(NAME):LENGTH]
+  e500 bin FILE.asm|FILE.bas [-o FILE] [--force]
+  e500 help WORD...
+  e500 new [KIND] NAME [FOLDER] [--kind basicapp|basicgame|app|game|screen|text|routine|minimal]
+  e500 skill [FOLDER]
+  e500 setup [--force]
+  e500 guide [TOPIC]
+  e500 check
+
+  結果を JSON で: --json（lint、test、run、bin、help、check）、アセンブリ: --include フォルダ --define 名前=値
+  エミュレータ: --emulator フォルダ --rom ファイルか名前の一部（8.5 など） --ram KB
+  終了コード: 0 成功、1 間違い・テストの失敗、2 使い方・環境
+```
 
 | コマンド | 何をするか | 作るファイル | Windows | Linux | macOS |
 |---|---|---|---|---|---|
@@ -196,7 +221,7 @@ ASM のソースを機械語にします（アセンブル）。`e500asm` と同
 e500 dis 機械語のファイル [-o 出力.asm] [--org アドレス]
 ```
 
-機械語を ASM に戻します（逆アセンブル）。元のファイルは変えません。`SAVE M` や `e500 bin` で作ったファイルは、アドレスがヘッダーに書いてあるので `--org` は要りません。機械語だけのファイル（`e500 asm` の `.bin`）は、`--org BEC00` のように先頭のアドレスを書きます。`-o` を省くと、拡張子を `.asm` にした名前で作ります。その名前のファイルが逆アセンブラの作ったものでなければ、自分のソースを消さないように止まります（`--force` で置き換えます）。ほかのオプションは [e500dasm](15_DISASSEMBLER.md#154-コマンドで使う) と同じです。
+機械語を ASM に戻します（逆アセンブル）。元のファイルは変えません。`SAVE M` や `e500 bin` で作ったファイルは、アドレスがヘッダーに書いてあるので `--org` は要りません。機械語だけのファイル（`e500 asm` の `.bin`）は、`--org BEC00` のように先頭のアドレスを書きます。`-o` を省くと、拡張子を `.asm` にした名前で作ります。その名前のファイルが逆アセンブラの作ったものでなければ、自分のソースを消さないように止まります（`--force` で置き換えます）。置き換えたときは、前のファイルを `.bak` を付けた名前で残します。ほかのオプションは [e500dasm](15_DISASSEMBLER.md#154-コマンドで使う) と同じです。
 
 ### e500 bin
 
@@ -239,7 +264,7 @@ e500 run ソース [オプション]
 | `--type 文字` | `INPUT` などに打つ文字。`\n` は RETURN。書いたとおりに打つ（小文字も） |
 | `--basic 行` | 始めに打つ行を変える。書かなければ `CLS:CALL …`（`.bas` は `RUN`）。`\n` で複数行 |
 | `--type-file`、`--basic-file` | `--type`、`--basic` の文字をファイルから読む（改行は RETURN）。`"` や `>` をそのまま書ける |
-| `--call ラベル` | 開始アドレスを変える。書かなければ START → MAIN → 先頭の順に探す |
+| `--call ラベル` | 開始アドレスを変える。書かなければ END のアドレス → START → MAIN → 先頭の順に探す |
 | `--png ファイル` | 終わったときの画面を PNG の画像にする。フォルダがなければ作る |
 | `--memory アドレス:長さ` | 終わったときのメモリを表示する。アドレスはラベルでもよい。`(名前):長さ` は内部 RAM |
 | `--no-screen` | 画面の文字を出さない |
@@ -368,7 +393,7 @@ flowchart LR
 
 そのフォルダにスキルを置いてから、AI を起動します。スキルの全部をフォルダに写すので、ネットにつながらなくても使えます。そのかわり、新しいバージョンにするには置き直します。置き方は 2 つあり、結果は同じです。
 
-- VS Code: エクスプローラーでフォルダを右クリックして「AI 用のスキルを置く」。コマンドパレット（`Ctrl+Shift+P`、macOS は `Cmd+Shift+P`）の「PC-E500: AI 用のスキルを置く」なら、開いているフォルダに置く
+- VS Code: エクスプローラーでフォルダを右クリックして「PC-E500」→「AI 用のスキルを置く」。コマンドパレット（`Ctrl+Shift+P`、macOS は `Cmd+Shift+P`）の「PC-E500: AI 用のスキルを置く」なら、開いているフォルダに置く
 - コマンド: そのフォルダで `e500 skill` を 1 回実行する。VS Code のターミナルでは、拡張が入っていれば設定なしで `e500` が使える
 
 コマンドを使う手順は [Windows](23_COMMAND_LINE_WINDOWS.md#237-ai-に書かせる)、[Linux](24_COMMAND_LINE_LINUX.md#247-ai-に書かせる)、[macOS](25_COMMAND_LINE_MACOS.md#257-ai-に書かせる) に分けてあります。

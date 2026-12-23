@@ -1,16 +1,52 @@
-// What "new program" starts from. The sources are tried in the emulator by the tests.
+// 「新しいプログラム」（と e500 new）のテンプレート。ソースは、テスト（project.test.ts）がエミュレータで動かして確かめる。
 import { L } from "../l10n";
 import { encodeLcd, HEIGHT, WIDTH } from "../lcd/lcdFile";
-import { encodeSpr } from "../lcd/sprFile";
+import { CLEAR, encodeSpr, OFF, ON } from "../lcd/sprFile";
 
+/** テンプレートの名前。e500 new --kind に書く。 */
 export type TemplateId = "minimal" | "text" | "screen" | "game" | "routine" | "app" | "basicapp" | "basicgame";
-export interface TemplateFile { readonly name: string; readonly content: string | Uint8Array }
-export interface Template { readonly id: TemplateId; readonly icon: string; readonly label: string; readonly detail: string; files(name: string): TemplateFile[] }
 
-const orgNote = (): string => L(
-  "        ORG   $BEC00            ; 置くアドレス。BFBFF までに収める（大きくなったら下げる）",
-  "        ORG   $BEC00            ; Where it goes: up to BFBFF (lower it as the program grows)");
+/** テンプレートから作るファイル 1 つ。 */
+export interface TemplateFile {
+  /** ファイルの名前（フォルダなし）。 */
+  readonly name: string;
+  /** 中身。文字は UTF-8 で書く。 */
+  readonly content: string | Uint8Array;
+}
 
+/** 新しいプログラムのテンプレート。 */
+export interface Template {
+  /** テンプレートの名前。 */
+  readonly id: TemplateId;
+  /** 一覧に出すアイコンの名前（VS Code の $(…) の中）。 */
+  readonly icon: string;
+  /** 一覧に出す名前。 */
+  readonly label: string;
+  /** 一覧に出す説明。 */
+  readonly detail: string;
+  /**
+   * ファイルを作る。
+   * @param name プログラムの名前。8 文字まで（ファイルの名前にも使う）。
+   * @returns 作るファイル。最初のものがソース。
+   */
+  files(name: string): TemplateFile[];
+}
+
+/**
+ * 小さいプログラムの ORG の行と、その説明。
+ * @returns アセンブリの 1 行（改行なし）。
+ */
+const orgNote = (): string =>
+  L(
+    "        ORG   $BEC00            ; 置くアドレス。BFBFF までに収める（大きくなったら下げる）",
+    "        ORG   $BEC00            ; Where it goes: up to BFBFF (lower it as the program grows)",
+  );
+
+/**
+ * 「最小」のソース。BASIC へ戻るだけのプログラム。
+ * @param name プログラムの名前。
+ * @returns アセンブリのソース。
+ */
 const minimal = (name: string): string => `; ${name}
 ${orgNote()}
 
@@ -19,6 +55,11 @@ start:  RC                      ; ${L("C=0: エラーなし", "C=0: no error")}
         END
 `;
 
+/**
+ * 「文字を表示」のソース。IOCS で 1 行表示する。
+ * @param name プログラムの名前。
+ * @returns アセンブリのソース。
+ */
 const text = (name: string): string => `; ${name}: ${L("文字を表示する", "shows a line of text")}
 ${orgNote()}
         INCLUDE "iocs.inc"      ; ${L("IOCS の名前", "The names of IOCS")}
@@ -41,6 +82,11 @@ msg_end:
         END
 `;
 
+/**
+ * 「画面を使うプログラム」のソース。背景の絵、点の描画、キーの読み取りを自分で行う。
+ * @param name プログラムの名前。背景は 名前.lcd。
+ * @returns アセンブリのソース。
+ */
 const screen = (name: string): string => `; ${name}: ${L("画面を使うプログラム", "a program that draws on the screen")}
 ; ${L("背景の上の四角を矢印キーで動かす。SPACE で元の位置、ON/BRK で BASIC へ戻る。", "Moves a square over a background with the arrow keys. SPACE puts it back, ON/BRK returns to BASIC.")}
 ; ${L(`背景は ${name}.lcd（240x32 ドット、1024 バイト）。`, `The background is ${name}.lcd (240 x 32 dots, 1024 bytes).`)}
@@ -50,6 +96,7 @@ KOL     EQU   $F0               ; ${L("キーの列（KO0-KO7）", "Key columns 
 KOH     EQU   $F1               ; ${L("キーの列（KO8-KO11）", "Key columns (KO8-KO11)")}
 KI      EQU   $F2               ; ${L("押されているキーの行", "Rows of the keys held")}
 ISR     EQU   $FC               ; ${L("割り込みの要求", "Interrupt requests")}
+SSR     EQU   $FF               ; ${L("システムの状態（ビット 3 = ON/BRK）", "System status (bit 3 = ON/BRK)")}
 ; ${L("IOCS に値を渡す内部 RAM（D4h-D7h）を作業用に使う。", "Work bytes: the internal RAM that passes values to IOCS (D4h-D7h).")}
 dot_x   EQU   $D4
 dot_y   EQU   $D5
@@ -266,9 +313,7 @@ k_4:    TEST  (KI),$80
         JRZ   k_5
         OR    (found),DOWN
 k_5:    MV    (KOL),0
-        OR    (KOH),$08         ; ${L("KO11: ON/BRK は KI1", "KO11: ON/BRK is KI1")}
-        NOP
-        TEST  (KI),$02
+        TEST  (SSR),$08         ; ${L("ON/BRK は CPU の ON ピン（キーの行列にはない）", "ON/BRK is the CPU's ON pin (not in the key matrix)")}
         JRZ   k_6
         OR    (found),BREAK
 k_6:    AND   (KOH),$F0
@@ -284,6 +329,11 @@ frame:  DS    1024              ; ${L("描いてから LCD に送る画面（表
         END
 `;
 
+/**
+ * 「キャラクタを動かすゲーム」のソース。描画、キー、音は INCLUDE ファイルの部品を使う。
+ * @param name プログラムの名前。絵は 名前.lcd、名前p.spr、名前s.spr。
+ * @returns アセンブリのソース。
+ */
 const game = (name: string): string => `; ${name}: ${L("キャラクタを動かすゲーム", "a game with sprites")}
 ; ${L("矢印キーで顔を動かし、星を取る。ON/BRK で BASIC へ戻る。", "The arrow keys move the face, which takes the stars. ON/BRK returns to BASIC.")}
 ; ${L(`絵: ${name}.lcd（背景）、${name}p.spr（顔、2 コマ）、${name}s.spr（星、4 コマ）。ドットエディタで描き直せる。`, `Pictures: ${name}.lcd (background), ${name}p.spr (the face, 2 frames), ${name}s.spr (the star, 4 frames), for the dot editor.`)}
@@ -434,28 +484,76 @@ star:   INCBIN "${name}s.spr"
         END
 `;
 
-/** The frames of a sprite drawn in letters: "#" on, "o" off, "." clear. */
-function drawn(...frames: string[][]): Uint8Array {
-  const width = frames[0][0].length, height = frames[0].length;
-  return encodeSpr({ width, height, mask: true, frames: frames.map(f => Uint8Array.from(f.join(""), c => (c === "#" ? 1 : c === "o" ? 2 : 0))) });
+/**
+ * 文字で描いた絵の 1 文字を、ドットの値にする。
+ * @param letter "#" が点灯、"o" が消灯、ほかは透明。
+ * @returns ドットの値。
+ */
+function dotOf(letter: string): number {
+  if (letter === "#") return ON;
+  return letter === "o" ? OFF : CLEAR;
 }
-const FACE = (): Uint8Array => drawn(
-  ["..####..", ".#oooo#.", "#o#oo#o#", "#oooooo#", "#o#oo#o#", "#oo##oo#", ".#oooo#.", "..####.."],
-  ["..####..", ".#oooo#.", "#o#oo#o#", "#oooooo#", "#o####o#", "#o####o#", ".#o##o#.", "..####.."]);
-const STAR = (): Uint8Array => drawn(
-  ["...#....", "...#....", ".#.#.#..", "..###...", "#######.", "..###...", ".#.#.#..", "...#...."],
-  ["........", "...#....", "..#.#...", "...#....", ".#.#.#..", "...#....", "..#.#...", "...#...."],
-  ["........", "........", "...#....", "..###...", ".#####..", "..###...", "...#....", "........"],
-  ["........", "...#....", "..#.#...", "...#....", ".#.#.#..", "...#....", "..#.#...", "...#...."]);
 
-/** A field: a frame and some grass, to see that the sprites go over it. */
+/**
+ * 文字で描いたキャラクタを .spr のファイルにする。"#" が点灯、"o" が消灯、"." が透明。
+ * @param frames コマごとの絵。1 行が 1 つの文字列で、大きさは全部のコマで同じ。
+ * @returns .spr のファイルの中身（マスク付き）。
+ */
+function drawn(...frames: string[][]): Uint8Array {
+  const width = frames[0][0].length;
+  const height = frames[0].length;
+  return encodeSpr({
+    width,
+    height,
+    mask: true,
+    frames: frames.map(f => Uint8Array.from(f.join(""), dotOf)),
+  });
+}
+
+/**
+ * ゲームの顔（口を閉じた絵と開けた絵の 2 コマ）。
+ * @returns .spr のファイルの中身。
+ */
+const FACE = (): Uint8Array =>
+  drawn(
+    ["..####..", ".#oooo#.", "#o#oo#o#", "#oooooo#", "#o#oo#o#", "#oo##oo#", ".#oooo#.", "..####.."],
+    ["..####..", ".#oooo#.", "#o#oo#o#", "#oooooo#", "#o####o#", "#o####o#", ".#o##o#.", "..####.."],
+  );
+
+/**
+ * ゲームの星（光り方の違う 4 コマ）。
+ * @returns .spr のファイルの中身。
+ */
+const STAR = (): Uint8Array =>
+  drawn(
+    ["...#....", "...#....", ".#.#.#..", "..###...", "#######.", "..###...", ".#.#.#..", "...#...."],
+    ["........", "...#....", "..#.#...", "...#....", ".#.#.#..", "...#....", "..#.#...", "...#...."],
+    ["........", "........", "...#....", "..###...", ".#####..", "..###...", "...#....", "........"],
+    ["........", "...#....", "..#.#...", "...#....", ".#.#.#..", "...#....", "..#.#...", "...#...."],
+  );
+
+/**
+ * ゲームの背景の絵。地面、草、散らした点を描く。キャラクタが背景の上を動くことが分かるようにするため。
+ * @returns .lcd のファイルの中身。
+ */
 function fieldPicture(): Uint8Array {
   const dots = new Uint8Array(WIDTH * HEIGHT);
-  for (let x = 0; x < WIDTH; x++) { dots[(HEIGHT - 1) * WIDTH + x] = 1; if (x % 6 === 2 || x % 11 === 5) dots[(HEIGHT - 2) * WIDTH + x] = 1; if (x % 11 === 5) dots[(HEIGHT - 3) * WIDTH + x] = 1; }
-  for (let i = 0; i < 40; i++) dots[(3 + (i * 7) % 22) * WIDTH + 50 + (i * 53) % 186] = 1;
+  // いちばん下の行が地面。草は 6 ドットと 11 ドットごとに生やし、11 ドットごとのものは 1 ドット高くする。
+  for (let x = 0; x < WIDTH; x++) {
+    dots[(HEIGHT - 1) * WIDTH + x] = 1;
+    if (x % 6 === 2 || x % 11 === 5) dots[(HEIGHT - 2) * WIDTH + x] = 1;
+    if (x % 11 === 5) dots[(HEIGHT - 3) * WIDTH + x] = 1;
+  }
+  // 空の点 40 個。点数を書く左の 50 ドットは空けておく。
+  for (let n = 0; n < 40; n++) dots[(3 + ((n * 7) % 22)) * WIDTH + 50 + ((n * 53) % 186)] = 1;
   return encodeLcd(dots);
 }
 
+/**
+ * 「BASIC から呼ぶルーチン」のソース。POKE / PEEK で値を受け渡す。
+ * @param name プログラムの名前。
+ * @returns アセンブリのソース。
+ */
 const routine = (name: string): string => `; ${name}: ${L("BASIC から呼ぶルーチン", "a routine for BASIC")}
 ; ${L("data と data+1 を足して、data+2（下位）と data+3（上位）に置く。", "Adds data and data+1 into data+2 (low) and data+3 (high).")}
 ; 10 POKE &HBEC00,3,4:CALL &HBEC04:PRINT PEEK &HBEC02
@@ -476,6 +574,11 @@ start:  MV    IL,[data+1]
         END
 `;
 
+/**
+ * 「BASIC から呼ぶルーチン」のテスト。
+ * @param name プログラムの名前。
+ * @returns .e500test.json の中身。
+ */
 const routineTests = (name: string): string => `{
   // ${L("テスト エクスプローラー（フラスコのアイコン）から実行する。", "Run these from the Test Explorer (the flask icon).")}
   "program": "${name}.asm",
@@ -501,6 +604,11 @@ const routineTests = (name: string): string => `{
 }
 `;
 
+/**
+ * 「アプリ」のソース。メニュー、1 行入力、計算、結果の表示。計算の部分は、テストから 1 つずつ呼べる。
+ * @param name プログラムの名前。
+ * @returns アセンブリのソース。
+ */
 const app = (name: string): string => `; ${name}: ${L("メニューのあるアプリ", "an application with a menu")}
 ; ${L("10 進 → 16 進、16 進 → 10 進。メニューは 1、2、Q。入力は BS で消し、RETURN で決める。ON/BRK で戻る。", "Decimal to hexadecimal and back. The menu takes 1, 2 and Q; BS deletes, RETURN enters, ON/BRK goes back.")}
         ORG   $BE000            ; ${L("置くアドレス。BFBFF までに収める", "Where it goes: up to BFBFF")}
@@ -805,6 +913,11 @@ line:   DS    16
         END
 `;
 
+/**
+ * 「アプリ」のテスト。
+ * @param name プログラムの名前。
+ * @returns .e500test.json の中身。
+ */
 const appTests = (name: string): string => `{
   // ${L("e500 test か、テスト エクスプローラーで動かす。", "Run with e500 test or the Test Explorer.")}
   "program": "${name}.asm",
@@ -827,7 +940,12 @@ const appTests = (name: string): string => `{
 }
 `;
 
-// In BASIC, the machine's own characters only: its comments are English.
+/**
+ * 「BASIC のアプリ」のソース。メニュー、入力、一覧、合計、ファイルへの保存。
+ * 本体にある文字だけを使うので、REM は英語で書く。
+ * @param name プログラムの名前。
+ * @returns BASIC のソース。
+ */
 const basicApp = (name: string): string => `10 REM *** ${name.toUpperCase()} ***
 20 CLEAR:WAIT 0:M=50
 30 DIM A$(M)*16,V(M),Q$(M)*16,W(M):N=0
@@ -892,6 +1010,11 @@ const basicApp = (name: string): string => `10 REM *** ${name.toUpperCase()} ***
 995 ON ERROR GOTO 0:GOSUB 900:RETURN
 `;
 
+/**
+ * 「BASIC のアプリ」のテスト。
+ * @param name プログラムの名前。
+ * @returns .e500test.json の中身。
+ */
 const basicAppTests = (name: string): string => `{
   // ${L("e500 test で動かす。サブルーチンは call に行番号を書く。", "Run with e500 test. A subroutine is called by its line.")}
   "program": "${name}.bas",
@@ -910,6 +1033,11 @@ const basicAppTests = (name: string): string => `{
 }
 `;
 
+/**
+ * 「BASIC のゲーム」のソース。かごを動かして星を受ける。絵は DATA に書き、GPRINT で描く。
+ * @param name プログラムの名前。
+ * @returns BASIC のソース。
+ */
 const basicGame = (name: string): string => `10 REM *** ${name.toUpperCase()}: CATCH THE STARS ***
 20 CLEAR:CLS:WAIT 0:RANDOMIZE
 30 RESTORE 900:READ N:DIM C$(N)*36
@@ -948,6 +1076,11 @@ const basicGame = (name: string): string => `10 REM *** ${name.toUpperCase()}: C
 940 DATA "000000000000000000000000000000000000"
 `;
 
+/**
+ * 「BASIC のゲーム」のテスト。
+ * @param name プログラムの名前。
+ * @returns .e500test.json の中身。
+ */
 const basicGameTests = (name: string): string => `{
   "program": "${name}.bas",
   "tests": [
@@ -963,22 +1096,114 @@ const basicGameTests = (name: string): string => `{
 }
 `;
 
-/** A frame around the screen, to see that the file is the one shown. */
+/**
+ * 画面を囲む枠だけの絵。「画面を使うプログラム」の背景で、ファイルの絵が出ていることが分かるようにするため。
+ * @returns .lcd のファイルの中身。
+ */
 function framePicture(): Uint8Array {
   const dots = new Uint8Array(WIDTH * HEIGHT);
-  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1) dots[y * WIDTH + x] = 1;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1) dots[y * WIDTH + x] = 1;
+    }
+  }
   return encodeLcd(dots);
 }
 
+/**
+ * テンプレートの一覧を、選ぶ画面に出す順に返す。
+ * 名前と説明は呼んだときの言語になるので、表を定数にせず、そのつど作る。
+ * @returns すべてのテンプレート。
+ */
 export function templates(): Template[] {
   return [
-    { id: "app", icon: "window", label: L("アプリ", "Application"), detail: L("メニュー、1 行入力、計算、結果の表示。テスト付き", "A menu, a line of input, a sum and its result, with tests"), files: n => [{ name: `${n}.asm`, content: app(n) }, { name: `${n}.e500test.json`, content: appTests(n) }] },
-    { id: "basicapp", icon: "list-selection", label: L("BASIC のアプリ", "Application in BASIC"), detail: L("メニュー、入力、一覧、合計、ファイルへの保存。テスト付き", "A menu, input, a list, a total, a file, with tests"), files: n => [{ name: `${n}.bas`, content: basicApp(n) }, { name: `${n}.e500test.json`, content: basicAppTests(n) }] },
-    { id: "game", icon: "game", label: L("キャラクタを動かすゲーム", "Game with sprites"), detail: L("背景（.lcd）、キャラクタ（.spr）、キー、当たり判定、点数、音", "A background (.lcd), sprites (.spr), keys, collisions, a score, sound"), files: n => [{ name: `${n}.asm`, content: game(n) }, { name: `${n}.lcd`, content: fieldPicture() }, { name: `${n}p.spr`, content: FACE() }, { name: `${n}s.spr`, content: STAR() }] },
-    { id: "basicgame", icon: "game", label: L("BASIC のゲーム", "Game in BASIC"), detail: L("DATA に書いたキャラクタ、キー、点数、音。テスト付き", "Characters in DATA, keys, a score, sound, with tests"), files: n => [{ name: `${n}.bas`, content: basicGame(n) }, { name: `${n}.e500test.json`, content: basicGameTests(n) }] },
-    { id: "screen", icon: "device-mobile", label: L("画面を使うプログラム", "Screen"), detail: L("背景の絵（.lcd）、点の描画、キー入力", "A background picture (.lcd), drawing dots, reading keys"), files: n => [{ name: `${n}.asm`, content: screen(n) }, { name: `${n}.lcd`, content: framePicture() }] },
-    { id: "text", icon: "symbol-string", label: L("文字を表示", "Text"), detail: L("IOCS で 1 行表示する", "Shows a line through IOCS"), files: n => [{ name: `${n}.asm`, content: text(n) }] },
-    { id: "routine", icon: "beaker", label: L("BASIC から呼ぶルーチン", "Routine for BASIC"), detail: L("POKE / PEEK で値を受け渡す。テスト付き", "Takes values by POKE and PEEK, with tests"), files: n => [{ name: `${n}.asm`, content: routine(n) }, { name: `${n}.e500test.json`, content: routineTests(n) }] },
-    { id: "minimal", icon: "file-code", label: L("最小", "Minimal"), detail: L("BASIC へ戻るだけのプログラム", "A program that only returns to BASIC"), files: n => [{ name: `${n}.asm`, content: minimal(n) }] }
+    {
+      id: "app",
+      icon: "window",
+      label: L("アプリ", "Application"),
+      detail: L(
+        "メニュー、1 行入力、計算、結果の表示。テスト付き",
+        "A menu, a line of input, a sum and its result, with tests",
+      ),
+      files: n => [
+        { name: `${n}.asm`, content: app(n) },
+        { name: `${n}.e500test.json`, content: appTests(n) },
+      ],
+    },
+    {
+      id: "basicapp",
+      icon: "list-selection",
+      label: L("BASIC のアプリ", "Application in BASIC"),
+      detail: L(
+        "メニュー、入力、一覧、合計、ファイルへの保存。テスト付き",
+        "A menu, input, a list, a total, a file, with tests",
+      ),
+      files: n => [
+        { name: `${n}.bas`, content: basicApp(n) },
+        { name: `${n}.e500test.json`, content: basicAppTests(n) },
+      ],
+    },
+    {
+      id: "game",
+      icon: "game",
+      label: L("キャラクタを動かすゲーム", "Game with sprites"),
+      detail: L(
+        "背景（.lcd）、キャラクタ（.spr）、キー、当たり判定、点数、音",
+        "A background (.lcd), sprites (.spr), keys, collisions, a score, sound",
+      ),
+      files: n => [
+        { name: `${n}.asm`, content: game(n) },
+        { name: `${n}.lcd`, content: fieldPicture() },
+        { name: `${n}p.spr`, content: FACE() },
+        { name: `${n}s.spr`, content: STAR() },
+      ],
+    },
+    {
+      id: "basicgame",
+      icon: "game",
+      label: L("BASIC のゲーム", "Game in BASIC"),
+      detail: L(
+        "DATA に書いたキャラクタ、キー、点数、音。テスト付き",
+        "Characters in DATA, keys, a score, sound, with tests",
+      ),
+      files: n => [
+        { name: `${n}.bas`, content: basicGame(n) },
+        { name: `${n}.e500test.json`, content: basicGameTests(n) },
+      ],
+    },
+    {
+      id: "screen",
+      icon: "device-mobile",
+      label: L("画面を使うプログラム", "Screen"),
+      detail: L("背景の絵（.lcd）、点の描画、キー入力", "A background picture (.lcd), drawing dots, reading keys"),
+      files: n => [
+        { name: `${n}.asm`, content: screen(n) },
+        { name: `${n}.lcd`, content: framePicture() },
+      ],
+    },
+    {
+      id: "text",
+      icon: "symbol-string",
+      label: L("文字を表示", "Text"),
+      detail: L("IOCS で 1 行表示する", "Shows a line through IOCS"),
+      files: n => [{ name: `${n}.asm`, content: text(n) }],
+    },
+    {
+      id: "routine",
+      icon: "beaker",
+      label: L("BASIC から呼ぶルーチン", "Routine for BASIC"),
+      detail: L("POKE / PEEK で値を受け渡す。テスト付き", "Takes values by POKE and PEEK, with tests"),
+      files: n => [
+        { name: `${n}.asm`, content: routine(n) },
+        { name: `${n}.e500test.json`, content: routineTests(n) },
+      ],
+    },
+    {
+      id: "minimal",
+      icon: "file-code",
+      label: L("最小", "Minimal"),
+      detail: L("BASIC へ戻るだけのプログラム", "A program that only returns to BASIC"),
+      files: n => [{ name: `${n}.asm`, content: minimal(n) }],
+    },
   ];
 }

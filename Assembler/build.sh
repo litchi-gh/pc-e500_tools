@@ -1,9 +1,10 @@
 #!/bin/sh
-# Run the tests and build app/e500asm on Linux or macOS. Needs the .NET 10 SDK.
-#   ./build.sh               tests, then the program
-#   ./build.sh --test-only   tests only
+# テストを実行し、Linux か macOS 用の app/e500asm をビルドする。.NET 10 SDK が要る。
+#   ./build.sh               テストの後にビルドする
+#   ./build.sh --test-only   テストだけ
 set -e
 cd "$(dirname "$0")"
+# この PC に合わせた .NET の実行環境の名前（RID）
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)  runtime=linux-x64 ;;
     Linux-aarch64) runtime=linux-arm64 ;;

@@ -14,7 +14,7 @@
     <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E54"/><stop offset="1" stop-color="#2E3237"/></linearGradient>
     <linearGradient id="grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9BDC2"/><stop offset="1" stop-color="#8F949A"/></linearGradient>
     <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFEBDF"/><stop offset="1" stop-color="#D2CCBA"/></linearGradient>
-    <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6D796"/><stop offset="1" stop-color="#AFC47A"/></linearGradient>
+    <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8CFA9"/><stop offset="1" stop-color="#A2BC94"/></linearGradient>
     <filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1F2933" flood-opacity="0.25"/></filter>
   </defs>
   <rect x="0.5" y="0.5" width="979" height="349" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
@@ -26,8 +26,8 @@
   <rect x="40" y="128" width="180" height="96" rx="10" fill="url(#body)" stroke="#4C4940" stroke-width="1.2" filter="url(#sh)"/>
   <rect x="45.4545" y="133.455" width="112.364" height="32.7273" rx="4" fill="#26282B" stroke="none" stroke-width="1" />
   <rect x="50.9091" y="137.273" width="101.455" height="25.0909" rx="2" fill="url(#lcd)" stroke="none" stroke-width="1" />
-  <text x="54.1818" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">POKE &amp;HBFE03,</text>
-  <text x="54.1818" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">&amp;H1A,&amp;HFD,…</text>
+  <text x="54.1818" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">POKE &amp;HBFE03,</text>
+  <text x="54.1818" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">&amp;H1A,&amp;HFD,…</text>
   <rect x="56.3636" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="76" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="95.6364" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
@@ -130,8 +130,8 @@
   <rect x="280" y="128" width="180" height="96" rx="10" fill="url(#body)" stroke="#4C4940" stroke-width="1.2" filter="url(#sh)"/>
   <rect x="285.455" y="133.455" width="112.364" height="32.7273" rx="4" fill="#26282B" stroke="none" stroke-width="1" />
   <rect x="290.909" y="137.273" width="101.455" height="25.0909" rx="2" fill="url(#lcd)" stroke="none" stroke-width="1" />
-  <text x="294.182" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">LOAD M</text>
-  <text x="294.182" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">"E:CODE.BIN"</text>
+  <text x="294.182" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">LOAD M</text>
+  <text x="294.182" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">"E:CODE.BIN"</text>
   <rect x="296.364" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="316" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="335.636" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
@@ -234,8 +234,8 @@
   <rect x="520" y="128" width="180" height="96" rx="10" fill="url(#body)" stroke="#4C4940" stroke-width="1.2" filter="url(#sh)"/>
   <rect x="525.455" y="133.455" width="112.364" height="32.7273" rx="4" fill="#26282B" stroke="none" stroke-width="1" />
   <rect x="530.909" y="137.273" width="101.455" height="25.0909" rx="2" fill="url(#lcd)" stroke="none" stroke-width="1" />
-  <text x="534.182" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">CALL &amp;HBEC00</text>
-  <text x="534.182" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">RESULT 42</text>
+  <text x="534.182" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">CALL &amp;HBEC00</text>
+  <text x="534.182" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">RESULT 42</text>
   <rect x="536.364" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="556" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="575.636" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
@@ -338,8 +338,8 @@
   <rect x="760" y="128" width="180" height="96" rx="10" fill="url(#body)" stroke="#4C4940" stroke-width="1.2" filter="url(#sh)"/>
   <rect x="765.455" y="133.455" width="112.364" height="32.7273" rx="4" fill="#26282B" stroke="none" stroke-width="1" />
   <rect x="770.909" y="137.273" width="101.455" height="25.0909" rx="2" fill="url(#lcd)" stroke="none" stroke-width="1" />
-  <text x="774.182" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">SAVE M "E:CODE</text>
-  <text x="774.182" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#24351D" xml:space="preserve">.BIN",&amp;HBEC00,</text>
+  <text x="774.182" y="144.909" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">SAVE M "E:CODE</text>
+  <text x="774.182" y="152.545" style="font-family:Consolas,monospace;font-size:6px;fill:#304A3C" xml:space="preserve">.BIN",&amp;HBEC00,</text>
   <rect x="776.364" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="796" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />
   <rect x="815.636" y="170" width="16.3636" height="4.90909" rx="1.5" fill="#2E3237" stroke="none" stroke-width="1" />

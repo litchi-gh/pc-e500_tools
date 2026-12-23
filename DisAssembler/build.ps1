@@ -1,4 +1,7 @@
-# -Runtime linux-x64 and so on build the CLI for another system into app/<runtime>/. The GUI is Windows only.
+# Run the tests and build app/e500dasm.exe and the GUI, app/E500Disassembler.exe. Needs the .NET 10 SDK.
+# The tests of the assembler run too: the disassembler checks every instruction with it.
+#   -TestOnly            tests only
+#   -Runtime linux-x64   and so on: build the CLI for another system into app/<runtime>/. The GUI is Windows only.
 param([switch]$TestOnly, [string]$Runtime = 'win-x64')
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot

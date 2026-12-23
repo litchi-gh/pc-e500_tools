@@ -14,7 +14,7 @@ PC-E500 の画面は 240 × 32 ドット、色は「点く」「消える」の 
 
 ## 12.1 作る、開く
 
-作る: フォルダを右クリック →「新しいドット絵を作成」→ 種類と大きさ → 名前。
+作る: フォルダを右クリック →「PC-E500」→「新しいドット絵を作成」→ 種類と大きさ → 名前。
 
 ![新しいドット絵](../images/manual/s_new.png)
 
@@ -250,8 +250,6 @@ picture:
 100 GCURSOR (100,15)
 110 GPRINT "183C7E7E3C18"
 ```
-
-動く例は [Walker](https://github.com/litchi-gh/pc-e500_games/blob/main/BASIC/Walker/README.md) です。
 
 ## 12.15 実習 5: INCLUDE を使わずに表示する
 

@@ -25,10 +25,10 @@
 
 ## 15.3 画面で使う
 
-Windows 専用です。エクスプローラーで `DisAssembler\E500Disassembler.cmd` をダブルクリックするか、PowerShell で次を打ちます。ウィンドウを開くだけのコマンドです。
+Windows 専用です。エクスプローラーで `E500Disassembler.exe`（[2.8](02_INSTALL_WINDOWS.md#28-アセンブラを単体で入れる必要な人だけ) で置いた `C:\PockeCom\cmdtools` の中）をダブルクリックするか、PowerShell で次を打ちます。ウィンドウを開くだけのコマンドです。
 
 ```powershell
-.\DisAssembler\E500Disassembler.cmd
+E500Disassembler
 ```
 
 ![E500Disassembler](../images/manual/g_gui.png)
@@ -51,20 +51,20 @@ Windows 専用です。エクスプローラーで `DisAssembler\E500Disassemble
 e500dasm 入力 --format raw|ce140f [オプション]
 ```
 
-リポジトリのフォルダ（`pc-e500_tools`）で打つときの例です。
+読みたいファイルのあるフォルダで打つときの例です。
 
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd CODE.BIN --format ce140f -o code.asm
-.\DisAssembler\e500dasm.cmd prog.bin --format raw --org BEC00 -o prog_dis.asm
+e500dasm CODE.BIN --format ce140f -o code.asm
+e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm CODE.BIN --format ce140f -o code.asm
-DisAssembler/app/e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
+e500dasm CODE.BIN --format ce140f -o code.asm
+e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
 ```
 
 | コマンド | 何をするか |
@@ -72,7 +72,7 @@ DisAssembler/app/e500dasm prog.bin --format raw --org BEC00 -o prog_dis.asm
 | 1 行目 | 実機の `SAVE M` で保存したファイルを ASM に戻す。アドレスはヘッダーから読む |
 | 2 行目 | ヘッダーのない、機械語だけのファイルを ASM に戻す。アドレスは `--org` で教える |
 
-どちらも元のファイルは変えません。`-o` に書いた名前のファイルがあると、確かめずに置き換えます。自分で書いたソースを上書きしないように、`_dis` などを付けておくと安全です。`-o` を書かないと、入力の拡張子を `.asm` にした名前で作ります。その名前のファイルがあり、逆アセンブラの出力でなければ、置き換えずに止まります（`--force` で置き換えます）。
+どちらも元のファイルは変えません。`-o` に書いた名前のファイルがあると、確かめずに置き換えます。自分で書いたソースを上書きしないように、`_dis` などを付けておくと安全です。`-o` を書かないと、入力の拡張子を `.asm` にした名前で作ります。その名前のファイルがあり、逆アセンブラの出力でなければ、置き換えずに止まります（`--force` で置き換えます）。置き換えたときは、前のファイルを `.bak` を付けた名前（`HELLO.asm.bak` など）で残すので、書き足した注釈は戻せます。
 
 ```text
 OK: 46 bytes, origin=BEC00h, 14 instructions, 5 DB bytes -> ...\code.asm
@@ -138,16 +138,16 @@ VS Code で開けば、色分け、定義へ移動、命令の説明が使えま
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd PROG.BIN -f ce140f -o prog_dis.asm
-.\Assembler\e500asm.cmd prog_dis.asm -f ce140f -o REBUILT.BIN
+e500dasm PROG.BIN -f ce140f -o prog_dis.asm
+e500asm prog_dis.asm -f ce140f -o REBUILT.BIN
 fc.exe /b PROG.BIN REBUILT.BIN
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm PROG.BIN -f ce140f -o prog_dis.asm
-Assembler/app/e500asm prog_dis.asm -f ce140f -o REBUILT.BIN
+e500dasm PROG.BIN -f ce140f -o prog_dis.asm
+e500asm prog_dis.asm -f ce140f -o REBUILT.BIN
 cmp PROG.BIN REBUILT.BIN
 ```
 
@@ -158,6 +158,8 @@ cmp PROG.BIN REBUILT.BIN
 | 3 | 2 つのファイルを 1 バイトずつ比べる。Windows は `fc.exe`（`/b` はバイナリとして比べる。PowerShell の `fc` は別のコマンドなので、`.exe` まで書く）、Linux と macOS は `cmp` |
 
 Windows では「相違点は検出されませんでした」と出れば、Linux と macOS では何も表示されなければ、1 バイトも違いません。逆アセンブラの出力はいつも元と同じバイト列に戻ります。
+
+ヘッダーに実行アドレスがあるファイル（`SAVE M` に 4 つ目の値を付けて保存したもの）は、そのアドレスにラベルを付け、最後を `END ラベル` にします。アセンブルし直すと、実行アドレスもヘッダーに戻ります。
 
 ![往復のしくみ](../images/disassembler-verify.svg)
 
@@ -171,7 +173,8 @@ Windows では「相違点は検出されませんでした」と出れば、Lin
 | `CE-140F file is shorter than its 16-byte header` | ヘッダーのないファイル。`--format raw` にする |
 | `CE-140F input uses the header address; --org is for RAW only` | `--org` を外す |
 | `Not a CE-140F SAVE M machine-code header …` | `SAVE M` のファイルではない。`--format raw` にする |
-| `Unsupported CE-140F header tail …` | ヘッダーの終わりが `FF FF FF 00 0F` でない |
+| `Unsupported CE-140F header tail …` | ヘッダーの終わりが `00 0F` でない |
+| `Run address … beyond FFFFFh` | ヘッダーの実行アドレスが 1 MB を超える |
 | `Header length … does not match payload length …` | 途中で切れている、または余分なデータがある |
 | `Image must fit in addresses 00000h..FFFFFh` | 開始アドレスと長さを合わせると 1 MB を超える |
 
@@ -188,13 +191,13 @@ VS Code でデバッグしているときは、逆アセンブリ ビューで R
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd HELLO.BIN -f ce140f -o hello_dis.asm
+e500dasm HELLO.BIN -f ce140f -o hello_dis.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm HELLO.BIN -f ce140f -o hello_dis.asm
+e500dasm HELLO.BIN -f ce140f -o hello_dis.asm
 ```
 
 `HELLO.BIN` を読んで、`hello_dis.asm` を作ります。
@@ -270,13 +273,13 @@ msg_end:
 **Windows（PowerShell）**
 
 ```powershell
-.\DisAssembler\e500dasm.cmd PC-E500.ROM -f raw --org C0000 -o rom.asm
+e500dasm PC-E500.ROM -f raw --org C0000 -o rom.asm
 ```
 
 **Linux、macOS**
 
 ```sh
-DisAssembler/app/e500dasm PC-E500.ROM -f raw --org C0000 -o rom.asm
+e500dasm PC-E500.ROM -f raw --org C0000 -o rom.asm
 ```
 
 `PC-E500.ROM` を「ヘッダーのない、`C0000h` から始まる機械語」として読み、`rom.asm` を作ります。

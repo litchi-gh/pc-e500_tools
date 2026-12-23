@@ -28,7 +28,7 @@
 
 ## 9.2 ビルド
 
-道具の入れ方は、[Windows](../manual/02_INSTALL_WINDOWS.md#29-ソースから作る必要な人だけ)、[Linux](../manual/02_INSTALL_LINUX.md#25-e500asme500dasm-を作る)、[macOS](../manual/02_INSTALL_MACOS.md#25-e500asme500dasm-を作る) にあります。以下はリポジトリのフォルダで打ちます。
+道具の入れ方は、[Windows](../manual/02_INSTALL_WINDOWS.md#29-ソースから作る必要な人だけ)、[Linux](../manual/02_INSTALL_LINUX.md#ソースから作る)、[macOS](../manual/02_INSTALL_MACOS.md#ソースから作る) にあります。以下はリポジトリのフォルダで打ちます。
 
 ### Windows でビルドする
 
@@ -42,14 +42,38 @@
 | 1 行目 | アセンブラのテストを動かし、通れば EXE を作る | `Assembler\app\e500asm.exe` |
 | 2 行目 | 逆アセンブラとアセンブラのテストを動かし、通れば EXE を作る | `DisAssembler\app\e500dasm.exe`、`E500Disassembler.exe` |
 
-Linux 用の .NET の実行ファイルを Windows で作ることもできます。
+ほかの OS 用の .NET の実行ファイルを Windows で作ることもできます。
 
 ```powershell
 .\Assembler\build.cmd -Runtime linux-x64
 .\DisAssembler\build.cmd -Runtime linux-x64
 ```
 
-`-Runtime` はどの OS と CPU 用に作るかを選びます（`linux-x64`、`linux-arm64`）。出力は `app\linux-x64\` などに分かれます。Linux へコピーした後は `chmod +x` で「実行してよい」という印を付けます。macOS の実行ファイルには署名が要るので、macOS の `build.sh` で作ります。
+`-Runtime` はどの OS と CPU 用に作るかを選びます（`linux-x64`、`linux-arm64`、`osx-x64`、`osx-arm64`）。出力は `app\linux-x64\` などに分かれます。NTFS には「実行してよい」という印がないので、そのまま Linux や macOS へコピーしたときは `chmod +x` で付けます。macOS 用の実行ファイルには、.NET 10 SDK が Windows で作るときもアドホック署名（証明書なしの署名）を付けます。
+
+### 配布用のファイルを作る
+
+Releases に付ける `e500asm`、`e500dasm` は、Windows で次の 1 行で 5 つの OS 用をまとめて作ります。リポジトリのフォルダで、PowerShell に打ちます（コマンドプロンプトなら `.\` を付けずに `dist.cmd` と打ちます。中で PowerShell を呼ぶので、どちらでも同じものができます）。先に拡張機能のフォルダで `npm run package` を実行して VSIX を作っておきます（ないと止まります）。
+
+```powershell
+.\dist.cmd
+```
+
+| 引数 | 内容 |
+|---|---|
+| なし | アセンブラと逆アセンブラのテストを動かし、通れば 5 つを作る |
+| `-SkipTests` | テストを省く（`build.cmd` を通した直後） |
+| `-Runtime linux-x64, osx-arm64` | 指定した OS 用だけ作る |
+
+| できるもの（`dist\`） | 中身 |
+|---|---|
+| `pc-e500-cmdtools-win-x64.zip` | `e500asm.exe`、`e500dasm.exe`、`E500Disassembler.exe`、`LICENSE` |
+| `pc-e500-cmdtools-linux-x64.tar.gz`、`-linux-arm64.tar.gz`、`-osx-x64.tar.gz`、`-osx-arm64.tar.gz` | `e500asm`、`e500dasm`、`LICENSE` |
+| `SHA256.txt` | 上のファイルと、このバージョンの VSIX と（作ってあれば）npm のパッケージの SHA-256（`sha256sum -c` で読める形）。`install.sh` はこれで VSIX を確かめるので、VSIX がないと `dist.cmd` は止まる（先に `npm run package`） |
+
+- 名前にバージョンを入れません。`https://github.com/litchi-gh/pc-e500_tools/releases/latest/download/<名前>` がいつも最新を指すので、マニュアルの手順はこのアドレスで取ります。中のバージョンは `--version` で分かります。
+- `.tar.gz` は Windows の `tar.exe`（bsdtar）で作り、mtree の一覧で、実行ファイルを `755`、`LICENSE` を `644`、持ち主を root にします。展開すると、そのまま実行できます。
+- macOS 用はアドホック署名が付いています。ブラウザで落としたときに付く隔離の属性は、使う人が `xattr -c` で消します（マニュアル 2 章）。
 
 ### Linux、macOS でビルドする
 
@@ -83,6 +107,8 @@ npm run package
 | `npm run package:npm` | コンパイル、`e500dbg`、スキルの写しを作り、npm のパッケージにまとめる（`scripts/npm-package.js`） | `npm-dist/pc-e500-tools-<バージョン>.tgz` |
 
 拡張を VS Code で開いて `F5` を押すと、開発用の VS Code が起動します。
+
+動画のひな形 `skills/pc-e500/scripts/record_video.js` の表示シンボルの字（`LABELS`）は、`node scripts/video-labels.js` で作り直します。`media/emulator.js` と同じ描き方で、ヘッドレスの Chrome に描かせます。表示シンボルの字、ガラス、ひな形の枠の置き方を変えたときに動かします。
 
 ### ビルドの順番
 
@@ -243,16 +269,30 @@ node --test --test-name-pattern "PRE" out/test/asm.test.js
 | `inc/` | `iocs.test`、`project.test` |
 | `package.json` | 開発用の VS Code（`F5`）で、設定とメニューを見る |
 
+### ソースの書き方
+
+字下げや折り返しは道具が決めます。直したあとに、リポジトリのフォルダで打ちます。
+
+| 対象 | コマンド | 決まりの場所 |
+|---|---|---|
+| TypeScript、JavaScript、CSS | `npx prettier@3 --write <ファイル>` | `.prettierrc.json`、`.prettierignore` |
+| C# | `dotnet format whitespace <csproj>` | `.editorconfig` |
+
+- 1 行は 120 桁まで。1 行に 1 文、宣言は 1 つずつ書きます。
+- クラス、型、関数、メソッドには、日本語のドキュメントコメントを付けます（C# は XML、TypeScript と JavaScript は JSDoc、Python は docstring）。役目のほかに、単位、範囲、失敗したときの動きを書きます。
+- 整形すると読みにくくなる表には `// prettier-ignore` を付け、行と列をそろえて書きます。
+- アセンブリ（`.asm`、`.inc`）と BASIC は、桁をそろえて手で書きます。
+
 ## 9.5 版と配布
 
 | 配布するもの | バージョンの場所 |
 |---|---|
-| `e500asm-<バージョン>-win-x64.zip` | `Cli/Program.cs`（`--version` と `--help`） |
-| `e500dasm-<バージョン>-win-x64.zip`、`E500Disassembler-<バージョン>-win-x64.zip` | 〃 |
+| `pc-e500-cmdtools-<OS>.zip`、`.tar.gz` の `e500asm` | `Assembler/src/E500Assembler.Cli/Program.cs`（`--version` と `--help`） |
+| 同じく `e500dasm`、`E500Disassembler` | `DisAssembler/src/E500Disassembler.Cli/Program.cs` |
 | `pc-e500-devtools-<バージョン>.vsix` | `package.json` |
 | npm の `pc-e500-tools`（コマンド `e500` とスキル） | `package.json`（拡張と同じ番号） |
 
-- .NET の実行ファイルは自己完結型で 1 つ 70〜120 MB あるため、リポジトリに入れず [Releases](https://github.com/litchi-gh/pc-e500_tools/releases) で配布します。
+- .NET の実行ファイルは自己完結型で 1 つ 70〜120 MB あるため、リポジトリに入れず [Releases](https://github.com/litchi-gh/pc-e500_tools/releases) で配布します。OS ごとに 1 つのファイルにまとめ（[配布用のファイルを作る](#配布用のファイルを作る)）、リリースのたびに付けます。名前が同じなので、付け忘れると `latest/download` のアドレスが切れます。
 - VSIX には `e500dbg`（フレームワーク依存）を入れます。`e500core.dll` と ROM は入れません。
 - `install.sh`（Linux、macOS）は、最新のリリースから名前の終わり（`.vsix`）で取ります。手順書は `main` の `install.sh` を実行するので、`main` に置きます。`--vsix`、`--emulator` で手元のファイルを使って試せます。VSIX は 1 つのリリースに 1 つだけ付け、拡張のないリリースを最新にしません。エミュレータも、`linux-x64.tar.gz`、`amd64.deb`、`osx-arm64.tar.gz`、`osx-x64.tar.gz` で終わる名前を使います。
 - npm の `pc-e500-tools` には、`out/`（テストを除く）、`inc/`、`skills/`、`schemas/`、LICENSE を入れます。`e500` は `out/cli/main.js`（先頭に `#!/usr/bin/env node`）です。`npm publish npm-dist/pc-e500-tools-<バージョン>.tgz` で公開します。`npx -y pc-e500-tools@latest setup` が置くスキルの入口は、本文を `guide` で読むので、公開したバージョンがすぐに全員に届きます。入口の文（`src/cli/skill.ts` の `stubText`）を変えたときだけ、`setup` をやり直してもらいます。
@@ -265,6 +305,7 @@ node --test --test-name-pattern "PRE" out/test/asm.test.js
 | `bin/` `obj/` `node_modules/` `out/` `*.obj` | ○ | ビルドで作れる |
 | `Assembler/app/*.exe`、`DisAssembler/app/*.exe` と Linux / macOS の実行ファイル | ○ | 大きい。Releases で配る |
 | `Assembler/tmp/`、`DisAssembler/tmp/`、`tests/output/` | ○ | 作業用 |
+| `dist/` | ○ | `dist.cmd` が作る。Releases で配る |
 | `.claude/`、`.vscode/`（根のフォルダ） | ○ | 個人の環境 |
 | ROM、`e500core.dll` | − | 配布できない、別のプロジェクト |
 
@@ -287,8 +328,8 @@ node --test --test-name-pattern "PRE" out/test/asm.test.js
 
 1. バージョンの番号を、上の表の場所で上げる（`--help` の 1 行目にもある）。
 2. `CHANGELOG.md` の「未リリース」をバージョンにする。
-3. `Assembler\build.cmd`、`DisAssembler\build.cmd`。
-4. 拡張で `npm ci`、`npm test`、`npm run package`、`npm run package:npm`。
+3. 拡張で `npm ci`、`npm test`、`npm run package`、`npm run package:npm`。
+4. `Assembler\build.cmd`、`DisAssembler\build.cmd`、`dist.cmd -SkipTests`（`SHA256.txt` に VSIX を入れるので、3 の後）。
 5. 別の環境（できれば VS Code を入れたばかりの PC）で、VSIX を入れて `F5` とテスト エクスプローラーを確かめる。
 
 ### 公開する
@@ -298,7 +339,7 @@ node --test --test-name-pattern "PRE" out/test/asm.test.js
 | 順番 | 出す先 | コマンド | 要るもの |
 |---|---|---|---|
 | 1 | GitHub の `main` | ブランチを `main` に入れて push する | − |
-| 2 | GitHub Releases | タグ `v<バージョン>` を付け、VSIX と EXE の ZIP を付けて出す | − |
+| 2 | GitHub Releases | タグ `v<バージョン>` を付け、VSIX と `dist\` の 5 つ（`pc-e500-cmdtools-*`）と SHA256.txt を付けて出す | − |
 | 3 | Visual Studio Marketplace | `npx @vscode/vsce publish --packagePath pc-e500-devtools-<バージョン>.vsix` | 発行者 `litchi-gh` のアクセストークン（環境変数 `VSCE_PAT`） |
 | 4 | Open VSX | `npx ovsx publish pc-e500-devtools-<バージョン>.vsix` | 名前空間 `litchi-gh` のアクセストークン（環境変数 `OVSX_PAT`） |
 | 5 | npm | `npm publish npm-dist/pc-e500-tools-<バージョン>.tgz` | `npm login` |

@@ -52,7 +52,7 @@ VS Code の表示言語が日本語なら、メニューやメッセージも日
 ## 1.4 プログラムを作る
 
 1. 空のフォルダを作り、VS Code の「ファイル」→「フォルダーを開く」で開きます。
-2. エクスプローラーの空いた所を右クリックし、「新しいプログラムを作成」を選びます。
+2. エクスプローラーの空いた所を右クリックし、「PC-E500」→「新しいプログラムを作成」を選びます。
 
    ![右クリックのメニュー](../images/manual/q1_menu.png)
 
@@ -83,7 +83,7 @@ VS Code の表示言語が日本語なら、メニューやメッセージも日
 
 ![動いているところ](../images/manual/r_run.png)
 
-- 右のパネルの本体を 1 回クリックすると、PC のキーボードで操作できます。
+- 右のパネルの液晶を 1 回クリックすると、PC のキーボードで操作できます。
 - 矢印キーで顔を動かし、星に触れると点が増えます。
 - `Esc`（ON/BRK）で BASIC に戻ります。
 - 上の赤い四角（`Shift+F5`）で終わります。
@@ -172,15 +172,15 @@ VS Code で動かしているときの画面です。
 
 VS Code を使わずに、PowerShell のコマンドだけでも作れます。`e500` を使う方法（作る、調べる、動かす、BIN にする）は、[23.4 最初の 1 本を作る](23_COMMAND_LINE_WINDOWS.md#234-最初の-1-本を作る)に、1 行ずつの説明付きであります。
 
-`e500asm` だけで作るときは、次の 1 つのコマンドです。リポジトリのフォルダ（`pc-e500_tools`）で打ちます。`hello.asm` はサンプルの [hello.asm](../../Samples/Assembler/Basics/hello.asm) を使います。
+`e500asm` だけで作るときは、次の 1 つのコマンドです（`e500asm` の入れ方は [2.8](02_INSTALL_WINDOWS.md#28-アセンブラを単体で入れる必要な人だけ)）。PowerShell で、リポジトリのフォルダ（`pc-e500_tools`）に移ってから打ちます。`hello.asm` はサンプルの [hello.asm](../../Samples/Assembler/Basics/hello.asm) を使います。
 
 ```powershell
-.\Assembler\e500asm.cmd Samples\Assembler\Basics\hello.asm -f ce140f -o HELLO.BIN -l hello.lst
+e500asm Samples\Assembler\Basics\hello.asm -f ce140f -o HELLO.BIN -l hello.lst
 ```
 
 | 部分 | 何をするか |
 |---|---|
-| `e500asm.cmd …\hello.asm` | ソースを機械語にする |
+| `e500asm …\hello.asm` | ソースを機械語にする |
 | `-f ce140f` | 先頭にアドレスと長さの入ったヘッダーを付けて、`LOAD M` で読める形にする |
 | `-o HELLO.BIN` | 作るファイル |
 | `-l hello.lst` | アドレスと機械語とソースを並べたリストも作る |
@@ -199,7 +199,7 @@ flowchart LR
 | `F5` で「環境を確認」のボタンが出る | エミュレータの場所が決まっていない（[1.3](#13-エミュレータの場所を決める)） |
 | `F5` でほかのデバッガーを選ぶ画面になる | 右下の言語が「PC-E500 Assembly」か |
 | 赤い波線が出て動かない | 「問題」（`Ctrl+Shift+M`）を読む |
-| パネルは出たが、キーが効かない | パネルの本体をクリックする |
+| パネルは出たが、キーが効かない | パネルの液晶をクリックする |
 | 途中で止まってしまう | ブレークポイント（赤い丸）が付いていないか |
 
 ほかは[困ったとき](18_TROUBLESHOOTING.md)にあります。

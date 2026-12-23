@@ -28,15 +28,15 @@ e500asm 入力.asm [オプション]
 **Windows（PowerShell）**
 
 ```powershell
-.\Assembler\e500asm.cmd Assembler\examples\sum.asm
-.\Assembler\e500asm.cmd prog.asm -o prog.bin -l prog.lst -s prog.sym
+e500asm Assembler\examples\sum.asm
+e500asm prog.asm -o prog.bin -l prog.lst -s prog.sym
 ```
 
 **Linux、macOS**
 
 ```sh
-Assembler/app/e500asm Assembler/examples/sum.asm
-Assembler/app/e500asm prog.asm -o prog.bin -l prog.lst -s prog.sym
+e500asm Assembler/examples/sum.asm
+e500asm prog.asm -o prog.bin -l prog.lst -s prog.sym
 ```
 
 | コマンド | 何をするか |
@@ -301,7 +301,7 @@ loop:                           ; ラベルだけ
 | `INCLUDE "ファイル"` | − | ほかのソースをその場に読み込む |
 | `INCBIN "ファイル"[,位置[,長さ]]` | − | バイナリをその場に置く |
 | `ASSERT 式` | − | 式が 0 ならエラーにする |
-| `END` | − | ソースの終わり。後ろは読まない |
+| `END [アドレス]` | − | ソースの終わり。後ろは読まない。アドレスは実行アドレスになる |
 
 ### ORG
 
@@ -364,6 +364,19 @@ picture:
 finish:
         ASSERT 1+(($BFC00-finish)>>63)  ; 機械語エリアに収まらなければエラー
 ```
+
+### END
+
+`END` に書いたアドレス（ラベルや式でもかまいません）は、`-f ce140f` で作るファイルのヘッダーに実行アドレスとして入ります。そのファイルを実機で `LOAD M "X:名前"` と読み込むと、そのまま実行アドレスから動きます（[ファイル形式](19_FILE_FORMATS.md#機械語load-m--save-m)）。`e500 run`、`e500 test`、`e500 bin` も、ここから始めます。
+
+```asm
+        ORG   $BEC00
+start:  RC
+        RETF
+        END   start
+```
+
+アドレスのない `END` では、ヘッダーの実行アドレスは `FF FF FF`（なし）です。`LOAD M` は読み込むだけで、実行は `CALL` で行います。
 
 ## 4.8 大きなプログラムの組み立て
 
@@ -449,6 +462,7 @@ finish:
 | `Output exceeds 20-bit address space` | 20 ビットアドレス空間を超えています（`ASM050`） | `ORG` を下げる |
 | `File not found: …` | ファイルが見つかりません（`ASM060`） | パス。Linux では大文字小文字も合わせる |
 | `Recursive INCLUDE: …` | INCLUDE が再帰しています（`ASM060`） | 自分を読み込んでいる |
+| `INCLUDE nested deeper than 64: …` | INCLUDE の入れ子が 64 段を超えています（`ASM060`） | INCLUDE の入れ子を浅くする |
 | `ASSERT failed` | ASSERT が成立しません（`ASM070`） | 条件を見直す |
 | `Assembly layout did not converge` | アドレス配置が収束しません（`ASM001`） | `EQU` と `ORG` の参照の循環 |
 

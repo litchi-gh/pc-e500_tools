@@ -154,7 +154,19 @@ flowchart TD
 30 IF K$<>"Q" THEN 10
 ```
 
-`INKEY$` は待ちません。待つには、空の間繰り返します。押しっぱなしで何度も反応させたくないときは、前のキーを覚えておきます（[StarRunner](../../Samples/BASIC/StarRunner/README.md) の 230〜235 行）。
+`INKEY$` は待ちません。待つには、空の間繰り返します。
+
+キーを押している間、`INKEY$` は同じ文字を何度も返します。押しっぱなしで何度も反応させたくないときは、前に読んだキーを覚えておき、前と違うときだけ反応させます。
+
+```basic
+10 CLS:N=0:Q$=""
+20 K$=INKEY$
+30 IF K$=" " AND Q$<>" " THEN N=N+1:LOCATE 0,0:PRINT N
+40 Q$=K$
+50 GOTO 20
+```
+
+`Q$` が前に読んだキーです。SPACE を 2 回押すと、30 行の `AND Q$<>" "` がないときは 16 回数えましたが、あるときは 2 回でした（エミュレータ、1 回 0.2 秒押した場合）。
 
 ### 画面
 
@@ -190,11 +202,10 @@ flowchart TD
 | [HighLow](https://github.com/litchi-gh/pc-e500_games/blob/main/BASIC/HighLow/README.md) | 乱数、入力、条件 |
 | [Reflex](https://github.com/litchi-gh/pc-e500_games/blob/main/BASIC/Reflex/README.md) | キーの待ち方、時間、音 |
 | [Curves](../../Samples/BASIC/Curves/README.md) | 座標と関数 |
-| [Walker](https://github.com/litchi-gh/pc-e500_games/blob/main/BASIC/Walker/README.md) | 絵を動かす |
 | [StarRunner](https://github.com/litchi-gh/pc-e500_games/blob/main/BASIC/StarRunner/README.md) | ゲーム全体の組み立て |
 | [MachineCode](../../Samples/BASIC/MachineCode/README.md) | 機械語との組み合わせ |
 
-HighLow、Reflex、Walker、StarRunner は [PC-E500 ゲーム集](https://github.com/litchi-gh/pc-e500_games)にあります。
+HighLow、Reflex、StarRunner は [PC-E500 ゲーム集](https://github.com/litchi-gh/pc-e500_games)にあります。
 
 ## 13.11 デバッグの実例
 

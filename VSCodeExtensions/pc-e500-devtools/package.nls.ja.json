@@ -20,7 +20,7 @@
   "launch.mode.direct": "リターンアドレスを積んで直接飛ぶ（戻ったら結果のレジスタを表示）",
   "launch.return": "direct のとき、ルーチンが RETF（far）と RET（near）のどちらで戻るか。",
   "launch.registers": "direct のとき、呼び出す前に設定するレジスタ（例: {\"A\": 3, \"X\": \"&HBED00\"}）。",
-  "launch.memory": "開始する前に書き込むメモリ（アドレス → バイトの配列か文字列）。",
+  "launch.memory": "開始する前に書き込むメモリ（アドレス → バイトの配列か文字列）。(名前) は内部 RAM（00h〜EEh）。",
   "launch.stopOnEntry": "開始アドレス（BASIC は最初の行）で止まる。既定は止まらずにブレークポイントまで走る。",
   "launch.stopOnReturn": "direct のルーチンが戻ったところで止まる。",
   "launch.rom": "ROM ファイル（省略時は設定 pcE500.romPath）。",

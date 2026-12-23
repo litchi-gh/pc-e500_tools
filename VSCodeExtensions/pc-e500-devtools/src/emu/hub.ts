@@ -1,60 +1,100 @@
-// The machine the emulator panel shows: a debug session's, or one started on its own.
+// エミュレータのパネルに出す本体（デバッグのものか、単独で起動したもの）の受け渡し。
 import * as vscode from "vscode";
 import { EmulatorClient } from "./client";
 import { Program } from "./program";
 
+/** パネルにつないだ本体と、その使い方。 */
 export interface Attached {
+  /** 本体との接続。 */
   readonly client: EmulatorClient;
-  /** Shown in the panel's title bar ("デバッグ: sum.asm"). */
+  /** パネルの見出しに出す名前（「デバッグ: sum.asm」など）。 */
   readonly label: string;
-  /** Whether a debug session owns it (then the panel's run/pause go through the debugger). */
+  /** デバッグのものか。そうなら、終わらせるのはデバッガーで、パネルは接続を閉じない。 */
   readonly debugging: boolean;
-  /** The assembly program being debugged (its labels in the panel's lists and watches). */
+  /** デバッグしているアセンブリのプログラム。ラベルを、パネルの一覧とウォッチに使う。 */
   readonly program?: Program;
-  /** Changes BASIC variables, while a BASIC program is stopped at the start of a line. */
+  /** BASIC の変数を書き換える手段。BASIC のデバッグのときだけある。 */
   readonly editor?: VariableEditor;
-  /** How the panel pauses it, when not just by stopping the CPU (a BASIC program: at its next line). */
+  /** パネルの一時停止の方法。なければ CPU をその場で止める。BASIC のデバッグでは、次の行で止める。 */
   readonly pause?: () => Promise<void>;
-  /** A register or memory was changed from a panel: the debugger's own lists are out of date. */
+  /** パネルからレジスタかメモリを書き換えたときに呼ぶ。デバッガーの側の一覧が古くなったことを伝える。 */
   readonly changed?: () => void;
 }
 
+/** BASIC の変数を書き換える手段。 */
 export interface VariableEditor {
+  /**
+   * 今、書き換えられるかを返す。
+   * @returns BASIC のプログラムが行の直前で止まっていれば true。
+   */
   canEdit(): boolean;
+  /**
+   * 変数に値を入れる。
+   * @param name 変数の名前（BASIC での書き方。配列は要素）。
+   * @param typed 入力された値。
+   * @returns 書き換えた後の表示。
+   * @throws 値を読めないか、書き換えられないとき。
+   */
   set(name: string, typed: string): Promise<string>;
 }
 
+/**
+ * 今つながっている本体を 1 つだけ持つ。
+ * パネルとデバッグ画面は onDidChange を見て、つなぎ替える。
+ */
 export class MachineHub implements vscode.Disposable {
+  /** 今の本体。なければ undefined。 */
   private attached?: Attached;
-  /** Debug sessions that were shown before the one that is: shown again when it ends. */
+  /** 今のものより前に出していた、デバッグの本体（古い順）。今のものが終わったら、後ろから順に戻す。 */
   private readonly behind: Attached[] = [];
+  /** 今の本体が変わったことを知らせる。 */
   private readonly changed = new vscode.EventEmitter<Attached | undefined>();
+  /** 今の本体が変わったとき（渡る値は新しい本体。なくなったら undefined）。 */
   readonly onDidChange = this.changed.event;
 
-  get current(): Attached | undefined { return this.attached; }
+  /** 今の本体。なければ undefined。 */
+  get current(): Attached | undefined {
+    return this.attached;
+  }
 
+  /**
+   * 本体をつなぐ。前の本体は、単独のものなら終わらせ、デバッグのものなら後で戻せるように取っておく。
+   * @param value つなぐ本体。
+   */
   attach(value: Attached): void {
-    // A machine of the panel's own does not take the place of a debug session that began while it was starting.
-    if (!value.debugging && this.attached?.debugging && this.attached.client.alive) { value.client.dispose(); return; }
+    // 単独の本体を起動しているあいだにデバッグが始まっていたら、デバッグのほうを残す。
+    if (!value.debugging && this.attached?.debugging && this.attached.client.alive) {
+      value.client.dispose();
+      return;
+    }
     if (this.attached && this.attached.client !== value.client) {
-      if (this.attached.debugging) this.behind.push(this.attached);
-      else this.attached.client.dispose();
+      if (this.attached.debugging) {
+        this.behind.push(this.attached);
+      } else {
+        this.attached.client.dispose();
+      }
     }
     this.attached = value;
     this.changed.fire(value);
   }
 
-  /** Forgets the client if it is the current one. */
+  /**
+   * 終わった本体を外す。今の本体だったら、取っておいたデバッグの本体のうち、まだ動いている新しいものに戻す。
+   * @param client 外す本体の接続。
+   */
   detach(client: EmulatorClient): void {
     if (this.attached?.client !== client) {
-      const at = this.behind.findIndex(b => b.client === client);
-      if (at >= 0) this.behind.splice(at, 1);
+      const index = this.behind.findIndex(b => b.client === client);
+      if (index >= 0) this.behind.splice(index, 1);
       return;
     }
-    do this.attached = this.behind.pop(); while (this.attached && !this.attached.client.alive);
+    do {
+      this.attached = this.behind.pop();
+    } while (this.attached && !this.attached.client.alive);
     this.changed.fire(this.attached);
   }
 
+  /** 拡張が終わるときの片付け。デバッグの本体は、デバッガーが終わらせる。 */
   dispose(): void {
     if (this.attached && !this.attached.debugging) this.attached.client.dispose();
     this.changed.dispose();

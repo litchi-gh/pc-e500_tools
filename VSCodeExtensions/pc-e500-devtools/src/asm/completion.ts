@@ -1,35 +1,55 @@
-// What can be typed at a place in an assembly source: an instruction or directive, or
-// the registers and symbols an operand takes.
+// アセンブリのソースのある場所で、何を入力できるかを決める（候補の一覧に使う）。
+// 命令か疑似命令か、オペランドに書けるレジスタとシンボルか。
 import { DIRECTIVES } from "./assembler";
+import { stripComment } from "./expression";
 import { INSTRUCTIONS } from "./instructions";
 
+/** カーソルの場所に入力できるもの。 */
 export interface CompletionContext {
-  /** "op": an instruction or directive; "equ": EQU after a name; "operand": registers and symbols. */
+  /** "op"：命令か疑似命令。"equ"：名前の後ろの EQU。"operand"：レジスタとシンボル。 */
   readonly kind: "op" | "equ" | "operand";
-  /** Column where the word being typed starts. */
+  /** 入力中の語の始まりの桁（0 から）。 */
   readonly start: number;
+  /** 入力中の語（まだ何も打っていなければ ""）。 */
   readonly prefix: string;
-  /** The operand's instruction or directive, in capitals. */
+  /** オペランドが属する命令か疑似命令（大文字）。kind が "operand" のときだけ。 */
   readonly op?: string;
-  /** The registers that fit there. */
+  /** その場所に書けるレジスタ（なければ空）。 */
   readonly registers: readonly string[];
 }
 
+/** 命令のオペランドになるレジスタ。 */
 const ALL = ["A", "B", "IL", "BA", "I", "X", "Y", "U", "S"];
+/** [ ] の中に書けるレジスタ（アドレスを指すもの）。 */
 const POINTERS = ["X", "Y", "U", "S"];
 
+/** 命令の表（instructions.ts の forms）で使う文字と、それが表すレジスタ。 */
 const GROUPS: Readonly<Record<string, readonly string[]>> = {
-  r: ["A", "IL", "BA", "I", "X", "Y", "U", "S"], q: ["A", "IL", "BA", "I", "X", "Y", "U"], w: ["BA", "I", "X", "Y", "U", "S"],
-  v: ["A", "IL", "BA", "I"], r2: ["BA", "I"], r3: POINTERS
+  r: ["A", "IL", "BA", "I", "X", "Y", "U", "S"],
+  q: ["A", "IL", "BA", "I", "X", "Y", "U"],
+  w: ["BA", "I", "X", "Y", "U", "S"],
+  v: ["A", "IL", "BA", "I"],
+  r2: ["BA", "I"],
+  r3: POINTERS,
 };
+/** 命令の表に名前のまま出てくるレジスタ。F と IMR は PUSHU などだけが使う。 */
 const NAMES = new Set([...ALL, "F", "IMR"]);
 
-/** The registers a form's operand stands for. */
+/**
+ * 命令の表のオペランドが表すレジスタを返す。
+ * @param operand 表のオペランド（"r"、"A/IL"、"(n)" など）。
+ * @returns レジスタの名前。レジスタを書けないオペランドなら空。
+ */
 function registersIn(operand: string): readonly string[] {
   return GROUPS[operand] ?? operand.split("/").filter(r => NAMES.has(r));
 }
 
-/** Whether what is written before the comma can be the form's first operand. */
+/**
+ * コンマの前に書いてあるものが、表の 1 つ目のオペランドに当てはまるかどうか。
+ * @param written ソースに書いてある 1 つ目のオペランド。
+ * @param operand 表の 1 つ目のオペランド。
+ * @returns 当てはまれば true。
+ */
 function fits(written: string, operand: string): boolean {
   const s = written.trim().toUpperCase();
   if (s.startsWith("(")) return /^\([mn]\)$/.test(operand);
@@ -37,7 +57,13 @@ function fits(written: string, operand: string): boolean {
   return registersIn(operand).includes(s);
 }
 
-/** The registers an operand may start with, from the instruction's forms. */
+/**
+ * 命令の形の表から、オペランドの先頭に書けるレジスタを集める。
+ * @param op 命令（大文字）。
+ * @param index 何番目のオペランドか（0 から）。
+ * @param first 1 つ目のオペランドとして書いてあるもの。index が 0 なら使わない。
+ * @returns レジスタの名前（表に出てくる順、重複なし）。
+ */
 function registersOf(op: string, index: number, first: string): string[] {
   const out = new Set<string>();
   for (const form of INSTRUCTIONS[op].forms) {
@@ -48,59 +74,92 @@ function registersOf(op: string, index: number, first: string): string[] {
   return [...out];
 }
 
-/** Whether the code before the cursor is inside a string or a comment. */
+/**
+ * カーソルが文字列かコメントの中にあるかどうか。
+ * @param before カーソルまでの行。
+ * @returns 中にあれば true。
+ */
 function inTextOrComment(before: string): boolean {
-  let quote = "";
-  for (let i = 0; i < before.length; i++) {
-    if (quote) {
-      if (before[i] === "\\") i++;
-      else if (before[i] === quote) quote = "";
-    } else if (before[i] === "\"" || before[i] === "'") quote = before[i];
-    else if (before[i] === ";") return true;
+  try {
+    return stripComment(before) !== before; // コメントがあれば短くなる
+  } catch {
+    return true; // 文字列が閉じていない
   }
-  return quote !== "";
 }
 
-/** What may be typed at the end of `before`, the line up to the cursor. */
+/**
+ * カーソルの場所に何を入力できるかを決める。
+ * @param before カーソルまでの行。
+ * @returns 入力できるもの。候補を出さない場所（コメント、数の途中、ファイル名など）なら undefined。
+ */
 export function completionContext(before: string): CompletionContext | undefined {
   if (inTextOrComment(before)) return undefined;
   const prefix = /[A-Za-z_.][A-Za-z_0-9.]*$/.exec(before)?.[0] ?? "";
   const start = before.length - prefix.length;
   const ahead = before.slice(0, start);
-  // A number being typed: $BED, &HBE, 0BE.
+  // 数を打っている途中：$BED、&HBE、0BE。
   if (/[$&0-9]$/.test(ahead)) return undefined;
   const statement = ahead.replace(/^\s*[A-Za-z_.][A-Za-z_0-9.]*\s*:/, "");
   if (statement.trim() === "") return { kind: "op", start, prefix, registers: [] };
-  const m = /^\s*(\.?[A-Za-z_][A-Za-z_0-9.]*)\s+(.*)$/s.exec(statement);
-  if (!m) {
-    // "name =": the value of a constant.
-    return /^\s*[A-Za-z_.][A-Za-z_0-9.]*\s*=/.test(statement) ? { kind: "operand", start, prefix, op: "EQU", registers: [] } : undefined;
+  const match = /^\s*(\.?[A-Za-z_][A-Za-z_0-9.]*)\s+(.*)$/s.exec(statement);
+  if (!match) {
+    // 「名前 =」の後ろ：定数の値。
+    return /^\s*[A-Za-z_.][A-Za-z_0-9.]*\s*=/.test(statement)
+      ? { kind: "operand", start, prefix, op: "EQU", registers: [] }
+      : undefined;
   }
-  const first = m[1].toUpperCase();
+  const first = match[1].toUpperCase();
+  const rest = match[2];
   const op = first.startsWith(".") ? first.slice(1) : first;
+
+  // 最初の語が命令でも疑似命令でもなければ、定数の名前とみなす。
   if (!(first in INSTRUCTIONS) && !DIRECTIVES.has(op)) {
-    if (m[2] === "") return { kind: "equ", start, prefix, registers: [] };
-    return /^(?:\.?EQU\s|=)/i.test(m[2]) ? { kind: "operand", start, prefix, op: "EQU", registers: [] } : undefined;
+    if (rest === "") return { kind: "equ", start, prefix, registers: [] };
+    return /^(?:\.?EQU\s|=)/i.test(rest) ? { kind: "operand", start, prefix, op: "EQU", registers: [] } : undefined;
   }
-  if (DIRECTIVES.has(op)) return op === "END" || op === "INCLUDE" || op === "INCBIN" ? undefined : { kind: "operand", start, prefix, op, registers: [] };
-  const info = INSTRUCTIONS[first];
-  if (info.forms.length === 1 && info.forms[0] === "") return undefined;
-  // Which operand, and inside what brackets.
+  if (DIRECTIVES.has(op)) {
+    return op === "END" || op === "INCLUDE" || op === "INCBIN"
+      ? undefined
+      : { kind: "operand", start, prefix, op, registers: [] };
+  }
+
+  const { forms } = INSTRUCTIONS[first];
+  if (forms.length === 1 && forms[0] === "") return undefined; // オペランドのない命令
+  // 値か閉じ括弧のすぐ後ろには、演算子しか書けない。
+  const operand = rest.slice(rest.lastIndexOf(",") + 1);
+  if (prefix === "" && /[A-Za-z0-9_.)\]]\s*$/.test(operand)) return undefined;
+  return { kind: "operand", start, prefix, op: first, registers: registersAt(first, rest, operand) };
+}
+
+/**
+ * 命令のオペランドを書いている場所に、書けるレジスタを返す。
+ * @param op 命令（大文字）。
+ * @param rest 命令の後ろから、入力中の語の手前まで。
+ * @param operand rest の最後のコンマより後ろ。
+ * @returns レジスタの名前。式の途中など、レジスタを書けない場所なら空。
+ */
+function registersAt(op: string, rest: string, operand: string): readonly string[] {
+  // 何番目のオペランドで、どの括弧の中か。
   let index = 0;
   const open: string[] = [];
-  for (const c of m[2]) {
-    if (c === "(" || c === "[") open.push(c);
-    else if (c === ")" || c === "]") open.pop();
-    else if (c === "," && open.length === 0) index++;
+  for (const ch of rest) {
+    if (ch === "(" || ch === "[") {
+      open.push(ch);
+    } else if (ch === ")" || ch === "]") {
+      open.pop();
+    } else if (ch === "," && open.length === 0) {
+      index++;
+    }
   }
-  const operand = m[2].slice(m[2].lastIndexOf(",") + 1);
-  // Right after a value or a closing bracket there is nothing to add but an operator.
-  if (prefix === "" && /[A-Za-z0-9_.)\]]\s*$/.test(operand)) return undefined;
+
   const inner = open[open.length - 1];
   const bracket = operand.slice(Math.max(operand.lastIndexOf("["), operand.lastIndexOf("(")) + 1).trim();
-  let registers: string[];
-  if (inner === "[") registers = bracket === "" || bracket === "--" ? POINTERS : [];
-  else if (inner === "(") registers = bracket === "" ? ["BP", "PX", "PY"] : /^BP\s*\+$/i.test(bracket) ? ["PX", "PY"] : [];
-  else registers = operand.trim() === "" ? registersOf(first, index, m[2].slice(0, m[2].indexOf(",") + 1).replace(/,$/, "")) : [];
-  return { kind: "operand", start, prefix, op: first, registers };
+  if (inner === "[") return bracket === "" || bracket === "--" ? POINTERS : [];
+  if (inner === "(") {
+    if (bracket === "") return ["BP", "PX", "PY"];
+    return /^BP\s*\+$/i.test(bracket) ? ["PX", "PY"] : [];
+  }
+  if (operand.trim() !== "") return [];
+  const firstOperand = rest.slice(0, rest.indexOf(",") + 1).replace(/,$/, "");
+  return registersOf(op, index, firstOperand);
 }

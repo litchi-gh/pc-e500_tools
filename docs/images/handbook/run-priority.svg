@@ -12,7 +12,7 @@
     .j { font-size: 10px; fill: #B7791F; font-weight: 700; }
     .m { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 13px; }
     .ms { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 11px; }
-    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #24351D; }
+    .lcd { font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 14px; font-weight: 700; fill: #304A3C; }
   </style>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7B8794"/></marker></defs>
   <rect x="0.5" y="0.5" width="979" height="379" rx="14" fill="#FFFFFF" stroke="#D9E0E8"/>
@@ -56,31 +56,31 @@
   <text x="190" y="351" class="m" xml:space="preserve">AND   OR   XOR</text>
   <text x="440" y="96" class="b">例</text>
   <text x="440" y="126" class="m" xml:space="preserve">-2^4</text>
-  <rect x="570" y="106" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="106" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="126" class="lcd" xml:space="preserve" text-anchor="end">-16</text>
   <text x="716" y="126" class="s">べき乗が先、符号が後</text>
   <text x="440" y="162" class="m" xml:space="preserve">2^-2</text>
-  <rect x="570" y="142" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="142" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="162" class="lcd" xml:space="preserve" text-anchor="end">0.25</text>
   <text x="716" y="162" class="s">指数の符号は先</text>
   <text x="440" y="198" class="m" xml:space="preserve">3^2^2</text>
-  <rect x="570" y="178" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="178" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="198" class="lcd" xml:space="preserve" text-anchor="end">81</text>
   <text x="716" y="198" class="s">右から: 3^(2^2)</text>
   <text x="440" y="234" class="m" xml:space="preserve">SIN ACS 0.6</text>
-  <rect x="570" y="214" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="214" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="234" class="lcd" xml:space="preserve" text-anchor="end">0.8</text>
   <text x="716" y="234" class="s">関数も右から</text>
   <text x="440" y="270" class="m" xml:space="preserve">SQR 16+9</text>
-  <rect x="570" y="250" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="250" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="270" class="lcd" xml:space="preserve" text-anchor="end">13</text>
   <text x="716" y="270" class="s">√16 + 9</text>
   <text x="440" y="306" class="m" xml:space="preserve">SQR (16+9)</text>
-  <rect x="570" y="286" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="286" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="306" class="lcd" xml:space="preserve" text-anchor="end">5</text>
   <text x="716" y="306" class="s">かっこで囲む</text>
   <text x="440" y="342" class="m" xml:space="preserve">5&gt;3 AND 2&gt;1</text>
-  <rect x="570" y="322" width="130" height="30" rx="4" fill="#BDD08B" stroke="#4A5A2A" stroke-width="1.2"/>
+  <rect x="570" y="322" width="130" height="30" rx="4" fill="#AFC99E" stroke="#4C6651" stroke-width="1.2"/>
   <text x="690" y="342" class="lcd" xml:space="preserve" text-anchor="end">-1</text>
   <text x="716" y="342" class="s">真は -1</text>
 </svg>

@@ -2,3 +2,8 @@
 *.sh text eol=lf
 VSCodeExtensions/pc-e500-devtools/bin/e500 text eol=lf
 VSCodeExtensions/pc-e500-devtools/bin/e500.cmd text eol=crlf
+# Sources are LF, as .editorconfig and .prettierrc.json say; core.autocrlf would turn them into CRLF
+*.cs text eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.css text eol=lf
