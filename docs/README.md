@@ -92,3 +92,4 @@ flowchart LR
 | 外部資料 | [外部資料](analysis/28_RESOURCES.md) |
 | 機種（PC-E500S など）の違い | [機種ガイド](analysis/29_MODELS.md) |
 | 機械語を速くする、LCD に速く送る | [機械語を速くする](analysis/30_SPEED.md) |
+| デバイスドライバを作る | [デバイスドライバの作り方](analysis/31_DEVICE_DRIVERS.md) |
