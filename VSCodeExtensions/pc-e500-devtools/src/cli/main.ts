@@ -158,9 +158,18 @@ const COMMANDS: Record<string, Command> = {
  * ソースなどの文字のファイルを読む。
  * @param file ファイルのパス。
  * @returns 中身（UTF-8）。先頭の BOM は除く。
- * @throws {UsageError} 読めないとき。
+ * @throws {UsageError} 読めないとき。.e500 のとき。
  */
 const read = (file: string): string => {
+  // .e500 は PC-E500 エミュレータの保存の形。0.4.1 までは BASIC のソースだったので、名前の変え方を出す。
+  if (/\.e500$/i.test(file)) {
+    throw new UsageError(
+      L(
+        `.e500 は BASIC のソースに使えなくなりました。.bas に名前を変えてください: ${file}`,
+        `.e500 is no longer a BASIC source. Rename it to .bas: ${file}`,
+      ),
+    );
+  }
   try {
     return fs.readFileSync(file, "utf8").replace(/^﻿/, "");
   } catch {
@@ -230,7 +239,7 @@ function files(names: readonly string[], wanted: RegExp): string[] {
  * @param file ファイルのパス。
  * @returns BASIC なら true。ほかはアセンブリとして扱う。
  */
-const isBasic = (file: string): boolean => /\.(bas|basic|e500)$/i.test(file);
+const isBasic = (file: string): boolean => /\.(bas|basic)$/i.test(file);
 
 // --- asm, dis ----------------------------------------------------------------
 

@@ -32,7 +32,7 @@ flowchart TD
 
 ### 選び方
 
-`createDebugAdapterDescriptor` が、`program` の拡張子（`.bas` `.basic` `.e500`）で BASIC のアダプターを選びます。どちらも `DebugAdapterInlineImplementation`（拡張の中で動く）です。別プロセスにしないのは、エディタの未保存の内容と設定をそのまま使えて、パネルと同じ `MachineHub` を共有できるためです。
+`createDebugAdapterDescriptor` が、`program` の拡張子（`.bas` `.basic`）で BASIC のアダプターを選びます。どちらも `DebugAdapterInlineImplementation`（拡張の中で動く）です。別プロセスにしないのは、エディタの未保存の内容と設定をそのまま使えて、パネルと同じ `MachineHub` を共有できるためです。
 
 | ファイル | 役割 |
 |---|---|

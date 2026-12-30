@@ -11,7 +11,7 @@
 | 拡張子 | 扱い |
 |---|---|
 | `.asm` `.inc` `.e500asm` | PC-E500 アセンブリ |
-| `.bas` `.basic` `.e500` | PC-E500 BASIC |
+| `.bas` `.basic` | PC-E500 BASIC |
 | `.lcd` `.pixels` | 画面の絵（[ドットエディタ](12_DOT_EDITOR.md)） |
 | `.spr` | キャラクタ（[ドットエディタ](12_DOT_EDITOR.md)） |
 | `*.e500test.json` | テスト（[テスト](11_TESTS.md)） |

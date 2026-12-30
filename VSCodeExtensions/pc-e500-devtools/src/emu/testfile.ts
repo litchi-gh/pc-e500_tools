@@ -85,7 +85,7 @@ export interface TestResult {
 }
 
 /** BASIC のプログラムとみなすファイル名。 */
-const BASIC_FILE = /\.(?:bas|basic|e500)$/i;
+const BASIC_FILE = /\.(?:bas|basic)$/i;
 
 /** CPU の 1 秒あたりのサイクル数。 */
 const CPU_HZ = 768000;
