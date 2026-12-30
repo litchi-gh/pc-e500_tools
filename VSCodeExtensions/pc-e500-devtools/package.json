@@ -51,8 +51,7 @@
         ],
         "extensions": [
           ".bas",
-          ".basic",
-          ".e500"
+          ".basic"
         ],
         "configuration": "./language-configuration.json",
         "icon": {

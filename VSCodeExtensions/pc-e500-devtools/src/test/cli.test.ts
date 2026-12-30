@@ -112,6 +112,11 @@ describe("command line", () => {
     ]) {
       assert.equal(e500(...args).code, 2, args.join(" "));
     }
+    // 0.4.1 までの BASIC の .e500 は、名前の変え方を出して止まる
+    put("old.e500", "10 PRINT 1\n");
+    const old = e500("lint", "old.e500");
+    assert.equal(old.code, 2);
+    assert.match(old.err, /\.bas/);
     assert.equal(e500("--help").code, 0);
     assert.match(e500("--version").out, /^\d+\.\d+\.\d+/);
   });

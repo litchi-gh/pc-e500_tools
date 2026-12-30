@@ -719,8 +719,8 @@ function stopReason(pausing: boolean, stepping: boolean): string {
 /**
  * デバッグの構成の program が BASIC かどうかを、ファイル名で調べる。
  * @param program 構成の program の値。文字列でなければ false。
- * @returns 拡張子が .bas、.basic、.e500 なら true。
+ * @returns 拡張子が .bas、.basic なら true（.e500 はエミュレータの保存の形）。
  */
 export function isBasicProgram(program: unknown): boolean {
-  return typeof program === "string" && /\.(bas|basic|e500)$/i.test(program);
+  return typeof program === "string" && /\.(bas|basic)$/i.test(program);
 }

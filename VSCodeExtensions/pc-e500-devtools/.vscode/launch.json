@@ -7,7 +7,7 @@
       "request": "launch",
       "args": [
         "--extensionDevelopmentPath=${workspaceFolder}",
-        "${workspaceFolder}/examples/sample.e500",
+        "${workspaceFolder}/examples/sample.bas",
         "${workspaceFolder}/examples/sample.asm",
         "${workspaceFolder}/examples/hello.asm"
       ],

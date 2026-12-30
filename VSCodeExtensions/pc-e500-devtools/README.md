@@ -37,7 +37,7 @@ ROM とエミュレータは、この拡張機能に入っていません。
 | 拡張子 | 扱い |
 |---|---|
 | `.asm` `.inc` `.e500asm` | PC-E500 アセンブリ（`e500asm` と同じ文法、同じバイト列） |
-| `.bas` `.basic` `.e500` | PC-E500 BASIC |
+| `.bas` `.basic` | PC-E500 BASIC |
 | `.lcd` `.pixels` `.spr` | ドットエディタ |
 | `*.e500test.json` | テスト |
 
